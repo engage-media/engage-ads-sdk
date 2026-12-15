@@ -228,4 +228,71 @@ class EngageAdBillingTest {
         }
         override fun destroy() = Unit
     }
+
+    @Test fun billingSurvivesImmediateClientDestroy() {
+        auctionFixture().use { fixture ->
+            val renderer = CapturingRenderer()
+            val client = client(fixture, renderer)
+            val ad = client.createBannerAd(bannerRequest()) {}
+            ad.load(); awaitState(ad.stateProvider(), AdState.READY)
+            ad.display(FrameLayout(RuntimeEnvironment.getApplication()))
+            awaitRenderer(renderer)
+            renderer.callback!!.displayed()
+            client.destroy()
+            awaitCondition { fixture.burlRequests.get() == 1 }
+        }
+    }
+
+    @Test fun serverDecisionIsRequiredOnceBeforeRewardAndBreak() {
+        for (approved in listOf(true, false)) {
+            auctionFixture(markup = "<VAST><Ad/></VAST>").use { fixture ->
+                val renderer = CapturingRenderer()
+                val client = client(fixture, renderer)
+                val events = CopyOnWriteArrayList<AdEvent>()
+                val calls = AtomicInteger()
+                val id = "opportunity_12345678"
+                val request = AdRequest("reward", AdFormat.REWARDED, rewardVerification = RewardVerification(id) {
+                    calls.incrementAndGet()
+                    it == id && approved
+                })
+                val ad = client.createRewardedAd(request, events::add)
+                ad.load(); awaitState(ad.stateProvider(), AdState.READY)
+                ad.display(FrameLayout(RuntimeEnvironment.getApplication()))
+                awaitRenderer(renderer)
+                renderer.callback!!.apply {
+                    displayed(); adCompleted(); rewardEarned(); rewardEarned()
+                    assertEquals(0, calls.get())
+                    breakCompleted(); breakCompleted()
+                }
+                awaitState(ad.stateProvider(), if (approved) AdState.FINISHED else AdState.FAILED)
+                assertEquals(1, calls.get())
+                assertEquals(if (approved) 1 else 0, events.count { it == AdEvent.RewardEarned })
+                if (approved) assertEquals(listOf(AdEvent.RewardEarned, AdEvent.BreakCompleted), events.takeLast(2))
+                else assertTrue(events.last() is AdEvent.Error)
+                client.destroy()
+            }
+        }
+    }
+
+    @Test fun teardownFromCompletionListenerCancelsVerificationBeforeItStarts() {
+        auctionFixture(markup = "<VAST><Ad/></VAST>").use { fixture ->
+            val renderer = CapturingRenderer()
+            val client = client(fixture, renderer)
+            val events = CopyOnWriteArrayList<AdEvent>()
+            val calls = AtomicInteger()
+            val request = AdRequest("reward", AdFormat.REWARDED,
+                rewardVerification = RewardVerification("opportunity_12345678") { calls.incrementAndGet(); true })
+            val ad = client.createRewardedAd(request) { event ->
+                events += event
+                if (event == AdEvent.AdCompleted) client.destroy()
+            }
+            ad.load(); awaitState(ad.stateProvider(), AdState.READY)
+            ad.display(FrameLayout(RuntimeEnvironment.getApplication()))
+            awaitRenderer(renderer)
+            renderer.callback!!.apply { displayed(); adCompleted(); rewardEarned(); breakCompleted() }
+            awaitState(ad.stateProvider(), AdState.DESTROYED)
+            assertEquals(0, calls.get())
+            assertTrue(AdEvent.RewardEarned !in events)
+        }
+    }
 }

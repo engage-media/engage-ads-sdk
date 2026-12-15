@@ -29,7 +29,7 @@ The following Gradle properties become sample `BuildConfig` values:
 
 | Property | Values | Default |
 | --- | --- | --- |
-| `engageSampleOpenRtbEndpoint` | OpenRTB 2.6 URL for the mobile banner | `http://10.0.2.2:8787/openrtb/2.6/auto` |
+| `engageSampleOpenRtbEndpoint` | OpenRTB 2.6 URL for mobile banner, native and rewarded ads | `http://10.0.2.2:8787/openrtb/2.6/auto` |
 | `engageSampleVideoEndpoint` | OpenRTB or VAST URL for mobile video | `http://10.0.2.2:8787/openrtb/2.6/auto` |
 | `engageSampleVideoProtocol` | `openrtb26` or `vast` | `openrtb26` |
 | `engageSamplePodEndpoint` | OpenRTB or VAST URL for TV pods | `http://10.0.2.2:8787/openrtb/2.6/auto` |
@@ -44,6 +44,15 @@ scripts/android-gradle.sh :sample-mobile:installDebug \
 ```
 
 Use the development machine's LAN address instead of `10.0.2.2` on a physical device. Cleartext HTTP is enabled only in the sample manifests for local testing.
+
+Load a rewarded offer, then tap **Watch for one demo point** to present it. See [video integration](../docs/VIDEO.md) for reward and verification rules. With the fixture server running and a dedicated emulator booted, exercise measured playback with these commands.
+
+```sh
+scripts/android-gradle.sh :sample-mobile:assembleDebug \
+  -PengageSampleOpenRtbEndpoint=http://10.0.2.2:8787/openrtb/2.6/omid-inline
+python3 scripts/check-android-emulator.py --serial emulator-5554 --scenario rewarded \
+  --tracker-id omid-inline-1 --require-omid
+```
 
 ## Client and ad lifecycle
 

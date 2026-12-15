@@ -8,7 +8,7 @@ import org.xml.sax.SAXException
 import java.io.StringReader
 import javax.xml.parsers.DocumentBuilderFactory
 
-internal fun validateVastMarkup(markup: String) {
+internal fun validateVastMarkup(markup: String, rewarded: Boolean = false) {
     if (markup.exceedsUtf8Bytes(ResourceLimits.MAX_VAST_BYTES)) {
         throw EngageError(EngageError.Code.MALFORMED_RESPONSE, "VAST markup exceeds the size limit")
     }
@@ -42,8 +42,15 @@ internal fun validateVastMarkup(markup: String) {
     if (!document.documentElement.localName.equals("VAST", ignoreCase = true)) {
         throw EngageError(EngageError.Code.MALFORMED_RESPONSE, "VAST root element is missing")
     }
-    val ads = document.getElementsByTagNameNS("*", "Ad")
-    if (ads.length == 0 && document.getElementsByTagName("Ad").length == 0) {
+    val children = document.documentElement.childNodes
+    val count = (0 until children.length).count { index ->
+        val node = children.item(index)
+        (node.localName ?: node.nodeName) == "Ad"
+    }
+    if (rewarded && count > 1) {
+        throw EngageError(EngageError.Code.UNSUPPORTED_CREATIVE, "Rewarded VAST requires exactly one ad")
+    }
+    if (count == 0) {
         throw EngageError(EngageError.Code.NO_FILL, "VAST contains no ads")
     }
 }

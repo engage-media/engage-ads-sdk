@@ -16,6 +16,23 @@ Record tool versions, command, device/OS, result, and relevant diagnostic IDs fo
 
 Automated fixture success is a prerequisite, not a replacement for physical-device checks. MRAID standard conformance creatives must be exercised on both Android WebView and WKWebView. OM SDK certification is not claimed by this project; publish the actual renderer capability matrix.
 
+## Video validation on 15 December 2026
+
+The [video examples](VIDEO.md) ran against local fixtures. All mobile and TV targets played MP4 and HLS. Both TV targets played two ordered creatives with one billing notice per winning bid.
+
+| Target | Checks passed |
+| --- | --- |
+| Android API 35 emulator | Reward on completion, skip without reward, multi-ad rejection before billing, measured rewarded playback |
+| Android TV API 34 emulator | Remote-initiated pods, focus restoration, two distinct OM sessions for a measured two-ad pod |
+| iOS 27 simulator | Reward on completion, early pod rejection, client and ad destruction, hidden playback, simulated approval and denial, measured rewarded playback |
+| tvOS 27 simulator | MP4, HLS and optional-verification pods. The optional fixture produced no OM events. |
+
+Android assembly, lint, local Maven staging and fresh consumer builds passed. The Apple examples built for simulators and unsigned device targets. All 196 automated tests passed, including 103 Android tests, 31 Swift core tests, four native Apple smoke tests, 47 shared tests, one reference reward ledger test, seven packaging tests and three OM verification checks. The Swift HTTP consumer also passed.
+
+Run `scripts/check-apple-video.py` with Python 3 and `--app` pointing to a Debug simulator example bundle. It starts its own local fixture server and creates a temporary simulator by default. Android examples use the [Gradle endpoint properties](../android/README.md) and `scripts/check-android-emulator.py`.
+
+The runs used simulated devices and test offers. Physical devices including Fire TV, real content interruption and restoration, remote skip and Back, minimum OS versions, partner campaigns, production reward fulfillment, billing reconciliation and OM certification remain external checks.
+
 ## Environment discovered during implementation
 
 At the start of implementation, the local host had Swift 6.3.2, a Homebrew JDK 17 and Android command-line tools, but no full Xcode installation. The native build follow-up below supersedes that tooling limitation. No physical devices, production server test campaign, or publishing credentials were supplied with this implementation request.

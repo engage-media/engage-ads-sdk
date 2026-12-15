@@ -10,10 +10,13 @@ import time
 import urllib.request
 import xml.etree.ElementTree as ET
 
+from verify_omid import check_sessions
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--serial', required=True)
+    parser.add_argument('--require-omid', action='store_true', help='Require one complete OM session per creative')
     parser.add_argument('--scenario', choices=['banner', 'mraid', 'video', 'rewarded', 'native', 'native-video', 'pod'], default='banner')
     parser.add_argument('--origin', default='http://127.0.0.1:8787')
     parser.add_argument('--direct-vast', action='store_true', help='Expect player tracking and no separate billing notice')
@@ -74,6 +77,18 @@ def main():
 
     label = 'Load ad pod' if args.scenario == 'pod' else 'Load ' + ('banner' if args.scenario == 'mraid' else args.scenario.replace('-', ' '))
     tap(label)
+    if args.scenario == 'rewarded':
+        for _ in range(100):
+            preload = run('logcat', '-d', '-s', 'EngageSample:I', 'AndroidRuntime:E')
+            if 'EngageSample: Loaded' in preload:
+                before = inspect()
+                if any(n['kind'] in ('burl', 'impression', 'start') for n in before['notices']) or before['measurement']['events']:
+                    raise RuntimeError('Rewarded preload triggered playback or measurement')
+                tap('Watch for one demo point')
+                break
+            if 'EngageSample: Error:' in preload or 'EngageSample: NoFill' in preload:
+                break
+            time.sleep(0.1)
 
     deadline = time.monotonic() + 40
     while time.monotonic() < deadline:
@@ -157,6 +172,9 @@ def main():
                 logs = run('logcat', '-d', '-s', 'EngageSample:I', 'AndroidRuntime:E')
                 if len(click_notices) != 1 or logs.count('EngageSample: Clicked') != 1:
                     raise RuntimeError('Native asset tap must emit one click event and one tracker: ' + logs)
+            if args.require_omid:
+                time.sleep(2)
+                check_sessions(inspect()['measurement'], 2 if args.scenario == 'pod' else 1)
             for tracker_id in args.tracker_id:
                 if not any(n['kind'] == 'complete' and n['id'] == tracker_id for n in state['notices']):
                     raise RuntimeError('IMA completion tracker missing: ' + tracker_id)

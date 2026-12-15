@@ -170,6 +170,17 @@ public struct NativeAssetRequest: Hashable, Sendable {
     public init(id: Int, required: Bool = false, kind: NativeAssetKind) { self.id = id; self.required = required; self.kind = kind }
 }
 
+/// A fresh publisher-issued ID and an authenticated lookup of the backend's credit decision.
+public struct RewardVerification: Sendable {
+    public let opportunityID: String
+    package let verify: @Sendable (String) async throws -> Bool
+
+    public init(opportunityID: String, verify: @escaping @Sendable (String) async throws -> Bool) {
+        self.opportunityID = opportunityID
+        self.verify = verify
+    }
+}
+
 public struct AdRequest: Sendable {
     public let placementID: String
     public let format: AdFormat
@@ -178,10 +189,31 @@ public struct AdRequest: Sendable {
     public let video: VideoConstraints?
     public let nativeAssets: [NativeAssetRequest]
     public let ext: [String: JSONValue]
+    public let rewardVerification: RewardVerification?
+
+    func validateReward() throws {
+        if let verification = rewardVerification {
+            let id = verification.opportunityID
+            guard format == .rewarded, (16...128).contains(id.utf8.count),
+                  id.utf8.allSatisfy({ (65...90).contains($0) || (97...122).contains($0) ||
+                      (48...57).contains($0) || $0 == 45 || $0 == 95 }) else {
+                throw EngageError.invalidRequest("Expected a rewarded placement with a valid opportunity ID")
+            }
+        }
+        guard format == .rewarded else { return }
+        guard video?.podDuration == nil, (video?.maximumAds ?? 1) == 1 else {
+            throw EngageError.invalidRequest("Rewarded placements cannot request a pod")
+        }
+        guard ext["engage_reward_id"] == nil else {
+            throw EngageError.invalidRequest("Use rewardVerification to set the opportunity ID")
+        }
+    }
 
     public init(placementID: String, format: AdFormat, size: AdSize? = nil,
                 content: ContentMetadata? = nil, video: VideoConstraints? = nil,
-                nativeAssets: [NativeAssetRequest] = [], ext: [String: JSONValue] = [:]) {
+                nativeAssets: [NativeAssetRequest] = [], ext: [String: JSONValue] = [:],
+                rewardVerification: RewardVerification? = nil) {
+        self.rewardVerification = rewardVerification
         self.placementID = placementID; self.format = format; self.size = size; self.content = content
         self.video = video; self.nativeAssets = nativeAssets; self.ext = ext
     }

@@ -28,7 +28,11 @@ enum OpenRTBRequestBuilder {
         // conservative until its OM path is exercised on a device.
         let imaVideoOMID = configuration.deviceCategory == .mobile
         var imp: [String: Any] = ["id": impressionID, "tagid": request.placementID, "secure": 1]
-        if !request.ext.isEmpty { imp["ext"] = try object(request.ext) }
+        var ext = request.ext
+        if let verification = request.rewardVerification {
+            ext["engage_reward_id"] = .string(verification.opportunityID)
+        }
+        if !ext.isEmpty { imp["ext"] = try object(ext) }
         switch request.format {
         case .banner:
             guard let s = request.size else { throw EngageError.invalidRequest("Banner size is required") }
@@ -42,7 +46,9 @@ enum OpenRTBRequestBuilder {
             }
             imp["instl"] = 1
         case .rewarded:
-            imp["video"] = videoObject(request.video ?? VideoConstraints(), size: request.size, placement: 3, supportsOMID: imaVideoOMID)
+            var video = request.video ?? VideoConstraints()
+            video.maximumAds = nil
+            imp["video"] = videoObject(video, size: request.size, placement: 3, supportsOMID: imaVideoOMID)
             imp["rwdd"] = 1
             imp["instl"] = 1
         case .instream:
@@ -99,6 +105,7 @@ enum OpenRTBRequestBuilder {
     }
 
     private static func validate(configuration: EngageConfiguration, request: AdRequest) throws {
+        try request.validateReward()
         guard !request.placementID.isEmpty else { throw EngageError.invalidRequest("placementID must not be empty") }
         guard configuration.deviceCategory != .tv || request.format == .instream else {
             throw EngageError.unsupported("tvOS accepts instream requests only")
@@ -117,6 +124,7 @@ enum OpenRTBRequestBuilder {
     private static func validate(_ video: VideoConstraints) throws {
         guard !video.mimes.isEmpty else { throw EngageError.invalidRequest("Video mimes must not be empty") }
         guard !video.protocols.isEmpty else { throw EngageError.invalidRequest("Video protocols must not be empty") }
+        guard video.startDelay >= -2 else { throw EngageError.invalidRequest("Invalid video start delay") }
         guard video.minimumDuration >= 0, video.maximumDuration >= video.minimumDuration else {
             throw EngageError.invalidRequest("Video duration range is invalid")
         }

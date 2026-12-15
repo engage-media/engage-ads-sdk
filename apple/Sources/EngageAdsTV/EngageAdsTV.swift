@@ -85,6 +85,8 @@ public final class EngageTVInstreamAd: NSObject, @preconcurrency IMAAdsLoaderDel
     private var contentWasPlaying = false
     private var destroyed = false
     private var displayStarted = false
+    private var itemPlaying = false
+    private var active: Bool { !destroyed && !terminal && creative.state != .destroyed }
     private var readinessTask: Task<Void, Never>?
     private var terminal = false
     private var loadRequested = false
@@ -103,7 +105,6 @@ public final class EngageTVInstreamAd: NSObject, @preconcurrency IMAAdsLoaderDel
         self.friendlyObstructions = friendlyObstructions
         if let contentPlayer { playhead = IMAAVPlayerContentPlayhead(avPlayer: contentPlayer) }
         super.init(); loader.delegate = self
-        NotificationCenter.default.addObserver(self, selector: #selector(backgrounded), name: UIApplication.didEnterBackgroundNotification, object: nil)
     }
 
     public func load() {
@@ -112,6 +113,9 @@ public final class EngageTVInstreamAd: NSObject, @preconcurrency IMAAdsLoaderDel
         guard let window = container.window, !container.bounds.isEmpty,
               !container.convert(container.bounds, to: window).intersection(window.bounds).isEmpty,
               UIApplication.shared.applicationState == .active, isVisible(container) else { handler?(.error(.rendering("tvOS ad container must be visible before loading"))); return }
+        do { try creative.bindPlayback { [weak self] in self?.destroy() } }
+        catch { handler?(.error(error as? EngageError ?? .destroyed)); return }
+        NotificationCenter.default.addObserver(self, selector: #selector(backgrounded), name: UIApplication.didEnterBackgroundNotification, object: nil)
         loadRequested = true
         let display = IMAAdDisplayContainer(adContainer: container, viewController: controller)
         displayContainer = display
@@ -144,41 +148,52 @@ public final class EngageTVInstreamAd: NSObject, @preconcurrency IMAAdsLoaderDel
     }
 
     public func adsLoader(_ loader: IMAAdsLoader, adsLoadedWith adsLoadedData: IMAAdsLoadedData) {
-        guard !destroyed, !terminal, let adsManager = adsLoadedData.adsManager else { return }
+        guard active, let adsManager = adsLoadedData.adsManager else { adsLoadedData.adsManager?.destroy(); return }
         manager = adsManager; adsManager.delegate = self; adsManager.initialize(with: nil)
     }
     public func adsLoader(_ loader: IMAAdsLoader, failedWith adErrorData: IMAAdLoadingErrorData) { fail(.rendering("IMA load error")) }
 
     public func adsManager(_ adsManager: IMAAdsManager, didReceive event: IMAAdEvent) {
-        guard !destroyed, !terminal else { return }
+        guard active, manager === adsManager else { return }
         switch event.type {
         case .LOADED:
             handler?(.loaded)
-            guard !destroyed, !terminal, manager === adsManager else { return }
+            guard active, manager === adsManager else { return }
             adsManager.start()
         case .STARTED:
-            if displayStarted { return }; displayStarted = true; readinessTask?.cancel(); readinessTask = nil
+            itemPlaying = true
             guard let container, let window = container.window, UIApplication.shared.applicationState == .active,
                   !container.convert(container.bounds, to: window).intersection(window.bounds).isEmpty, isVisible(container) else {
                 fail(.rendering("tvOS ad started while hidden")); return
             }
-            do { try creative.beginDisplayImmediately(); handler?(.displayed) }
+            if displayStarted { return }
+            displayStarted = true; readinessTask?.cancel(); readinessTask = nil
+            do { try creative.beginDisplayImmediately(); if active { handler?(.displayed) } }
             catch let error as EngageError { fail(error) }
             catch { fail(.rendering("Video display transition failed")) }
         case .CLICKED, .TAPPED, .ICON_TAPPED: handler?(.clicked)
-        case .COMPLETE: if displayStarted { handler?(.adCompleted) }
+        case .COMPLETE:
+            guard itemPlaying && displayStarted else { return }
+            itemPlaying = false
+            creative.recordVideoEvent("ad_completed")
+            if active { handler?(.adCompleted) }
         case .ALL_ADS_COMPLETED:
-            guard !terminal else { return }; terminal = true; removeBackgroundObserver(); readinessTask?.cancel(); readinessTask = nil
-            if displayStarted { creative.finish() }
-            else { creative.reportRenderFailure(.rendering("IMA completed without starting playback")) }
-            handler?(.breakCompleted)
-            resumeContent(); releaseIMAResources(); restoreContentFocus()
-        case .SKIPPED: handler?(.dismissed)
+            guard displayStarted else { fail(.rendering("IMA completed without starting playback")); return }
+            terminal = true; removeBackgroundObserver(); readinessTask?.cancel(); readinessTask = nil
+            creative.finish()
+            releaseIMAResources(); resumeContent(); restoreContentFocus()
+            creative.recordVideoEvent("break_completed")
+            if !destroyed && creative.state != .destroyed { handler?(.breakCompleted) }
+        case .SKIPPED:
+            itemPlaying = false
+            creative.recordVideoEvent("ad_skipped")
+            if active { handler?(.dismissed) }
         default: break
         }
     }
     public func adsManager(_ adsManager: IMAAdsManager, didReceive error: IMAAdError) { fail(.rendering("IMA playback error")) }
     public func adsManagerDidRequestContentPause(_ adsManager: IMAAdsManager) {
+        guard active, manager === adsManager, !paused else { return }
         paused = true
         if let contentController { contentWasPlaying = contentController.isPlaying; contentController.pauseContent() }
         else if let player = contentPlayer { contentWasPlaying = player.timeControlStatus == .playing; player.pause() }
@@ -186,7 +201,7 @@ public final class EngageTVInstreamAd: NSObject, @preconcurrency IMAAdsLoaderDel
     public func adsManagerDidRequestContentResume(_ adsManager: IMAAdsManager) { resumeContent() }
 
     private func fail(_ error: EngageError) {
-        guard !destroyed, !terminal else { return }; terminal = true; removeBackgroundObserver()
+        guard active else { return }; terminal = true; removeBackgroundObserver()
         readinessTask?.cancel(); readinessTask = nil
         creative.reportRenderFailure(error); releaseIMAResources(); resumeContent(); handler?(.error(error))
         restoreContentFocus()

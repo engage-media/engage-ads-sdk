@@ -91,6 +91,7 @@ class EngageClient(
     }
 
     private fun validateEndpoint(request: AdRequest) {
+        request.validateReward()
         if (configuration.deviceCategory == DeviceCategory.TV && request.format != AdFormat.INSTREAM) {
             throw EngageError(EngageError.Code.INVALID_REQUEST, "TV clients accept instream requests only")
         }
@@ -125,7 +126,9 @@ class EngageAd internal constructor(
     private val displayedSent = AtomicBoolean(false)
     private val terminalSent = AtomicBoolean(false)
     private val loadCancellationDiagnosed = AtomicBoolean(false)
-    private val rewardSent = AtomicBoolean(false)
+    private val completionEligibleForReward = AtomicBoolean(false)
+    private val verificationStarted = AtomicBoolean(false)
+    private var verificationTimeout: Runnable? = null
     private val singleCreativeCompletionSent = AtomicBoolean(false)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val main = Handler(Looper.getMainLooper())
@@ -233,6 +236,7 @@ class EngageAd internal constructor(
         generation.incrementAndGet()
         scope.cancel()
         val release = {
+            clearVerificationTimeout()
             renderer?.let(::destroyRendererSafely)
             renderer = null
             resumeContentOnMain()
@@ -247,7 +251,7 @@ class EngageAd internal constructor(
             val response = transport.get(vastUrlBuilder.build(endpoint, privacySnapshot, configuration, System.getProperty("http.agent").orEmpty()))
             if (response.code == 204 || (response.code in 200..299 && response.body.isBlank())) throw NoFillSignal()
             if (response.code !in 200..299) throw EngageError(EngageError.Code.NETWORK, "VAST endpoint returned HTTP ${response.code}")
-            validateVastMarkup(response.body)
+            validateVastMarkup(response.body, request.format == AdFormat.REWARDED)
             LoadedCreative(response.body, CreativeKind.VAST, UUID.randomUUID().toString(), null, UUID.randomUUID().toString(), null, null)
         }
         is Endpoint.OpenRTB26 -> {
@@ -271,10 +275,19 @@ class EngageAd internal constructor(
         }
     }
 
+    private fun clearVerificationTimeout() {
+        verificationTimeout?.let { main.removeCallbacks(it) }
+        verificationTimeout = null
+    }
+
     private fun callback(expectedGeneration: Long, loaded: LoadedCreative) = object : CreativeRenderer.Callback {
         override fun displayed() {
             if (!isDisplaying(expectedGeneration) || !displayedSent.compareAndSet(false, true)) return
-            loaded.burl?.takeIf { burlSent.compareAndSet(false, true) }?.let { noticeScope.launch { transport.notify(it) } }
+            // Once displayed, the one bounded billing attempt survives client teardown.
+            loaded.burl?.takeIf { burlSent.compareAndSet(false, true) }?.let { url ->
+                val billingTransport = transport
+                CoroutineScope(Dispatchers.IO).launch { billingTransport.notify(url) }
+            }
             deliver(AdEvent.Displayed, expectedGeneration)
         }
         override fun clicked(url: String?) { if (isDisplaying(expectedGeneration)) deliver(AdEvent.Clicked(url), expectedGeneration) }
@@ -283,17 +296,67 @@ class EngageAd internal constructor(
             if (request.format != AdFormat.INSTREAM && !singleCreativeCompletionSent.compareAndSet(false, true)) return
             deliver(AdEvent.AdCompleted, expectedGeneration)
         }
-        override fun breakCompleted() { finish(AdEvent.BreakCompleted, expectedGeneration) }
+        override fun breakCompleted() {
+            if (!isDisplaying(expectedGeneration)) return
+            if (!displayedSent.get()) {
+                failed(EngageError(EngageError.Code.RENDER, "Break ended before visible playback"))
+                return
+            }
+            val verification = request.rewardVerification
+            if (request.format == AdFormat.REWARDED && !completionEligibleForReward.get()) {
+                failed(EngageError(EngageError.Code.RENDER, "Rewarded video did not complete"))
+                return
+            }
+            if (verification == null) {
+                finish(AdEvent.BreakCompleted, expectedGeneration)
+                return
+            }
+            if (!verificationStarted.compareAndSet(false, true)) return
+            // End playback immediately. Only the publisher result and final event wait.
+            resumeContent()
+            releaseRenderer()
+            // Let queued completion listeners tear down the ad before calling the backend.
+            main.post {
+                if (isDisplaying(expectedGeneration)) verify(verification)
+            }
+        }
+
+        private fun verify(verification: RewardVerification) {
+            val timeout = Runnable {
+                if (isDisplaying(expectedGeneration)) {
+                    failed(EngageError(EngageError.Code.TIMEOUT, "Reward verification timed out"))
+                    scope.cancel()
+                }
+            }
+            verificationTimeout = timeout
+            main.postDelayed(timeout, configuration.requestTimeoutMillis)
+            scope.launch {
+                val approved = try {
+                    verification.verify(verification.opportunityId)
+                } catch (_: Exception) { false }
+                main.post {
+                    clearVerificationTimeout()
+                    if (!isDisplaying(expectedGeneration)) return@post
+                    if (!approved) {
+                        failed(EngageError(EngageError.Code.RENDER, "Reward verification failed"))
+                        return@post
+                    }
+                    deliver(AdEvent.RewardEarned, expectedGeneration)
+                    finish(AdEvent.BreakCompleted, expectedGeneration)
+                }
+            }
+        }
         override fun dismissed() { finish(AdEvent.Dismissed, expectedGeneration) }
         override fun rewardEarned() {
             if (isDisplaying(expectedGeneration) && displayedSent.get() && singleCreativeCompletionSent.get() &&
-                request.format == AdFormat.REWARDED && rewardSent.compareAndSet(false, true)) {
-                deliver(AdEvent.RewardEarned, expectedGeneration)
+                request.format == AdFormat.REWARDED && completionEligibleForReward.compareAndSet(false, true)) {
+                if (request.rewardVerification == null) deliver(AdEvent.RewardEarned, expectedGeneration)
             }
         }
         override fun failed(error: Throwable) {
             if (error is Error) throw error
             if (!isDisplaying(expectedGeneration) || !terminalSent.compareAndSet(false, true)) return
+            clearVerificationTimeout()
             val engageError = error.asEngageError()
             mutableState.set(AdState.FAILED)
             resumeContent()
@@ -337,7 +400,16 @@ class EngageAd internal constructor(
         main.post {
             if (!isCurrent(expected)) return@post
             try {
-                listener(event)
+                when (event) {
+                    AdEvent.Loaded -> "ad_loaded"
+                    AdEvent.Displayed -> "ad_displayed"
+                    AdEvent.AdCompleted -> "ad_completed"
+                    AdEvent.RewardEarned -> "reward_earned"
+                    AdEvent.Dismissed -> "ad_dismissed"
+                    AdEvent.BreakCompleted -> "break_completed"
+                    else -> null
+                }?.let { diagnose(DiagnosticEvent.Level.INFO, it, mapOf("format" to request.format.name.lowercase())) }
+                if (isCurrent(expected)) listener(event)
             } catch (_: Exception) {
                 diagnose(DiagnosticEvent.Level.WARNING, "host_event_callback_failed", mapOf("event" to event.javaClass.simpleName))
             }

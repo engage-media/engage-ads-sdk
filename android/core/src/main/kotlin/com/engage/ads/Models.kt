@@ -137,6 +137,13 @@ data class NativeRequest(
     }
 }
 
+/** Supply a fresh, opaque publisher opportunity ID and an authenticated backend lookup.
+ * The backend is responsible for validating independent completion evidence and crediting once.
+ */
+class RewardVerification(val opportunityId: String, val verify: suspend (String) -> Boolean) {
+    init { require(opportunityId.matches(Regex("[A-Za-z0-9_-]{16,128}"))) }
+}
+
 data class AdRequest(
     val placementId: String,
     val format: AdFormat,
@@ -145,11 +152,25 @@ data class AdRequest(
     val video: VideoConstraints? = null,
     val native: NativeRequest? = null,
     val ext: Map<String, Any?> = emptyMap(),
+    val rewardVerification: RewardVerification? = null,
 ) {
     init {
         require(placementId.isNotBlank())
         require(format != AdFormat.NATIVE || native != null) { "native request details are required" }
         require(format == AdFormat.NATIVE || native == null) { "native details are only valid for native format" }
+    }
+}
+
+internal fun AdRequest.validateReward() {
+    if (rewardVerification != null && format != AdFormat.REWARDED) {
+        throw EngageError(EngageError.Code.INVALID_REQUEST, "Verification requires a rewarded placement")
+    }
+    if (format != AdFormat.REWARDED) return
+    if (video?.maxPodDurationSeconds != null || (video?.maxAdsInPod ?: 1) != 1) {
+        throw EngageError(EngageError.Code.INVALID_REQUEST, "Rewarded placements cannot request a pod")
+    }
+    if ("engage_reward_id" in ext) {
+        throw EngageError(EngageError.Code.INVALID_REQUEST, "Use rewardVerification to set the opportunity ID")
     }
 }
 

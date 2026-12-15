@@ -13,7 +13,7 @@ The request builder advertises capabilities implemented by its renderer. The mat
 | On-device bidding / network SDK mediation | No | No |
 | Server-side ad insertion | No | No |
 | VPAID | No | No |
-| Server-verified rewards | No | No |
+| Server-verified rewards | [Opt-in publisher verifier](VIDEO.md), requires independent server evidence | No |
 | OM measurement for IMA video | IMA owns verification and sessions; platform qualification required | IMA owns sessions where available; physical TV qualification required |
 | OM measurement for custom HTML/native display | Backend lifecycle hooks; Engage-namespaced runtime not bundled yet | Not applicable to supported TV formats |
 

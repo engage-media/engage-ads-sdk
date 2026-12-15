@@ -113,7 +113,7 @@ internal class OpenRtbResponseParser(
         if (kind == CreativeKind.VAST && !looksLikeVast(markup)) {
             throw EngageError(EngageError.Code.UNSUPPORTED_CREATIVE, "video response does not contain VAST")
         }
-        if (kind == CreativeKind.VAST) validateVastMarkup(markup)
+        if (kind == CreativeKind.VAST) validateVastMarkup(markup, request.format == AdFormat.REWARDED)
         val native = if (kind == CreativeKind.NATIVE) parseNative(markup, request.native!!) else null
         validateRequiredApis(parsed.requiredApis, kind, native)
         return LoadedCreative(markup, kind, parsed.requestId, parsed.bidId, parsed.impId, parsed.burl, parsed.expiresAt, native, winNotice)

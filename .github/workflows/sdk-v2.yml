@@ -19,6 +19,7 @@ jobs:
           node-version: '22'
       - run: npm --prefix shared ci --ignore-scripts
       - run: npm --prefix shared test
+      - run: node --test integration/reward-server/ledger.test.js
       - run: node scripts/sync-mraid.mjs --check
       - run: python3 -m unittest discover -s scripts/tests -v
 
@@ -71,6 +72,10 @@ jobs:
       - run: xcodebuild -project apple/Examples/EngageAdsExamples.xcodeproj -scheme EngageTVExample -destination 'generic/platform=tvOS Simulator' -derivedDataPath apple/DerivedData/tv-example CODE_SIGNING_ALLOWED=NO build
       - run: xcodebuild -project apple/Examples/EngageAdsExamples.xcodeproj -scheme EngageMobileExample -destination 'generic/platform=iOS' -derivedDataPath apple/DerivedData/mobile-device CODE_SIGNING_ALLOWED=NO build
       - run: xcodebuild -project apple/Examples/EngageAdsExamples.xcodeproj -scheme EngageTVExample -destination 'generic/platform=tvOS' -derivedDataPath apple/DerivedData/tv-device CODE_SIGNING_ALLOWED=NO build
+      - name: Exercise mobile reward, cancellation and OMID playback
+        run: python3 scripts/check-apple-video.py --app apple/DerivedData/mobile-example/Build/Products/Debug-iphonesimulator/EngageMobileExample.app
+      - name: Exercise TV pods and tracking
+        run: python3 scripts/check-apple-video.py --app apple/DerivedData/tv-example/Build/Products/Debug-appletvsimulator/EngageTVExample.app
       - uses: actions/upload-artifact@v4
         if: always()
         with:

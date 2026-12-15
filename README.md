@@ -6,6 +6,8 @@ This tree contains the v2 implementation and release tooling. The initial versio
 
 See [performance and reliability](docs/PERFORMANCE_AND_RELIABILITY.md) for the Android size budget, measurement commands, input limits, fault containment, and remaining device-validation gates.
 
+See [mobile rewards and TV video](docs/VIDEO.md) for opt-in, verified rewards, HLS playback and ad breaks.
+
 See [Open Measurement](docs/OPEN_MEASUREMENT.md) for IMA versus custom-renderer session ownership, verification metadata, and the remaining partner-artifact and certification gates.
 
 See [using other mediation SDKs](docs/OTHER_MEDIATION_SDKS.md) for host coordination, dependency checks, and the distinction between side-by-side installation and AdMob/MAX adapters.
@@ -48,7 +50,7 @@ Ad objects are single-use. Attach event listeners, load an opportunity, display 
 - `nurl` is the OpenRTB win notice, or supplies markup when `adm` is absent.
 - `burl` fires when the winning ad **first displays**, never on receipt or preload. Duplicate callbacks do not cause duplicate dispatches. There is no automatic retry after an uncertain notification result.
 - Direct VAST uses player-owned VAST tracking, without a separate billing notice.
-- Rewarded video grants a single app callback only after successful completion. The host app owns reward fulfillment.
+- Rewarded video grants a single app callback only after successful completion. The host owns fulfillment. With optional publisher verification, a backend credit must succeed first.
 
 The server must return one selected winner per requested impression and resolve monetary notification macros. Read the complete [SDK/server contract](contracts/SDK_V2.md).
 

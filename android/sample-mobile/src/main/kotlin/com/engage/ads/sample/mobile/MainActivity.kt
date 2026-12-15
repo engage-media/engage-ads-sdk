@@ -22,6 +22,8 @@ class MainActivity : Activity() {
     private var videoAd: InterstitialAd? = null
     private var rewardedAd: RewardedAd? = null
     private var nativeAd: NativeAd? = null
+    private lateinit var rewardButton: Button
+    private var points = 0
     private lateinit var slot: FrameLayout
     private lateinit var status: TextView
 
@@ -44,7 +46,17 @@ class MainActivity : Activity() {
             setPadding((16 * density).toInt(), (16 * density).toInt(), (16 * density).toInt(), (16 * density).toInt())
             addView(Button(context).apply { text = "Load banner"; setOnClickListener { loadBanner() } }, ViewGroup.LayoutParams(-1, -2))
             addView(Button(context).apply { text = "Load video"; setOnClickListener { loadVideo() } }, ViewGroup.LayoutParams(-1, -2))
-            addView(Button(context).apply { text = "Load rewarded"; setOnClickListener { loadRewarded() } }, ViewGroup.LayoutParams(-1, -2))
+            rewardButton = Button(context).apply {
+                text = "Load rewarded"
+                setOnClickListener {
+                    val ready = rewardedAd
+                    if (ready?.state == AdState.READY) {
+                        isEnabled = false
+                        ready.display(slot)
+                    } else loadRewarded()
+                }
+            }
+            addView(rewardButton, ViewGroup.LayoutParams(-1, -2))
             addView(Button(context).apply { text = "Load native"; setOnClickListener { loadNative(supportsVideo = false) } }, ViewGroup.LayoutParams(-1, -2))
             addView(Button(context).apply { text = "Load native video"; setOnClickListener { loadNative(supportsVideo = true) } }, ViewGroup.LayoutParams(-1, -2))
             addView(status, ViewGroup.LayoutParams(-1, -2))
@@ -57,6 +69,8 @@ class MainActivity : Activity() {
         videoAd?.destroy(); videoAd = null
         rewardedAd?.destroy(); rewardedAd = null
         nativeAd?.destroy(); nativeAd = null
+        rewardButton.text = "Load rewarded"
+        rewardButton.isEnabled = true
         slot.removeAllViews()
     }
 
@@ -84,14 +98,25 @@ class MainActivity : Activity() {
 
     private fun loadRewarded() {
         resetOpportunity(); updateStatus("Loading rewarded")
-        var created: RewardedAd? = null
-        created = auctionClient.createRewardedAd(
+        rewardButton.isEnabled = false
+        rewardedAd = auctionClient.createRewardedAd(
             AdRequest("sample-rewarded", AdFormat.REWARDED, AdSize(640, 360), video = VideoConstraints()),
         ) { event ->
             updateStatus(event.safeLabel())
-            if (event == AdEvent.Loaded) created?.display(slot)
-        }
-        rewardedAd = requireNotNull(created).also { it.load() }
+            when (event) {
+                AdEvent.Loaded -> {
+                    rewardButton.text = "Watch for one demo point"
+                    rewardButton.isEnabled = true
+                }
+                AdEvent.RewardEarned -> points++
+                AdEvent.BreakCompleted, AdEvent.NoFill, AdEvent.Dismissed, is AdEvent.Error -> {
+                    rewardButton.text = "Load rewarded"
+                    rewardButton.isEnabled = true
+                    status.text = "${event.safeLabel()} · Demo points: $points"
+                }
+                else -> Unit
+            }
+        }.also { it.load() }
     }
 
     private fun loadNative(supportsVideo: Boolean) {

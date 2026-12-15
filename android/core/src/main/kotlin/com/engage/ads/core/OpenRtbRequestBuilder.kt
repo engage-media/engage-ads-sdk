@@ -14,6 +14,7 @@ internal class OpenRtbRequestBuilder(
     private val measurement: OpenMeasurementCoordinator = OpenMeasurementCoordinator.disabled(configuration.diagnostics),
 ) {
     fun build(request: AdRequest, privacy: PrivacySettings): WireRequest {
+        request.validateReward()
         validate(request)
         val requestId = UUID.randomUUID().toString()
         val impId = UUID.randomUUID().toString()
@@ -28,7 +29,12 @@ internal class OpenRtbRequestBuilder(
             AdFormat.INSTREAM -> imp.put("video", video(request, placement = 1))
             AdFormat.NATIVE -> imp.put("native", native(request.native!!))
         }
-        if (request.ext.isNotEmpty()) imp.put("ext", JSONObject().also { it.putMap(request.ext) })
+        if (request.ext.isNotEmpty() || request.rewardVerification != null) {
+            imp.put("ext", JSONObject().apply {
+                putMap(request.ext)
+                request.rewardVerification?.let { put("engage_reward_id", it.opportunityId) }
+            })
+        }
 
         val root = JSONObject()
             .put("id", requestId)
@@ -80,7 +86,7 @@ internal class OpenRtbRequestBuilder(
         constraints.minDurationSeconds?.let { put("minduration", it) }
         constraints.maxDurationSeconds?.let { put("maxduration", it) }
         constraints.maxPodDurationSeconds?.let { put("poddur", it) }
-        constraints.maxAdsInPod?.let { put("maxseq", it) }
+        if (request.format != AdFormat.REWARDED) constraints.maxAdsInPod?.let { put("maxseq", it) }
     }
 
     private fun native(request: NativeRequest): JSONObject {

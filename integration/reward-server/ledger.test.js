@@ -1,0 +1,43 @@
+'use strict';
+const { createHmac, randomBytes } = require('node:crypto');
+const { mkdtempSync, rmSync } = require('node:fs');
+const { tmpdir } = require('node:os');
+const { join } = require('node:path');
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { rewardLedger } = require('./ledger');
+
+test('only independent proof can credit an account, once across restarts', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'engage-ledger-'));
+  const key = randomBytes(32);
+  let time = Date.now();
+  const open = () => rewardLedger(join(dir, 'test.db'), key, () => time);
+  let ledger = open();
+  t.after(() => { ledger.close(); rmSync(dir, { recursive: true }); });
+  const id = ledger.issue('user', 'level', 10);
+  const proof = { event: 'complete', id, receipt: 'receipt-1', timestamp: time, placement: 'level' };
+  const confirm = (fields, secret = key) => {
+    const bytes = Buffer.from(JSON.stringify({ ...proof, ...fields }));
+    return ledger.confirm(bytes, createHmac('sha256', secret).update(bytes).digest('hex'));
+  };
+  assert.equal(ledger.claim('user', id), false);
+  assert.equal(confirm({}, randomBytes(32)), false);
+  assert.equal(confirm({ event: 'impression' }), false);
+  assert.equal(confirm({ placement: 'other' }), false);
+  assert.equal(confirm({ timestamp: time - 600_000 }), false);
+  assert.equal(ledger.claim('user', id), false);
+  assert.equal(confirm({}), true);
+  assert.equal(confirm({}), true);
+  assert.equal(confirm({ id: ledger.issue('user', 'level', 10) }), false);
+  assert.equal(ledger.claim('another-user', id), false);
+  assert.equal(ledger.claim('user', id), true);
+  ledger.close();
+  ledger = open();
+  assert.equal(ledger.claim('user', id), false);
+  assert.equal(ledger.balance('user'), 10);
+  const expired = ledger.issue('user', 'level', 5);
+  assert.equal(confirm({ id: expired, receipt: 'receipt-2' }), true);
+  time += 16 * 60_000;
+  assert.equal(ledger.claim('user', expired), false);
+  assert.equal(ledger.balance('user'), 10);
+});

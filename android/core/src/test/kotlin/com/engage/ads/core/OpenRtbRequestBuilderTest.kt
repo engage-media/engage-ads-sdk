@@ -81,4 +81,25 @@ class OpenRtbRequestBuilderTest {
         val error = assertThrows(EngageError::class.java) { tv.build(AdRequest("slot", AdFormat.BANNER, AdSize(1, 1)), PrivacySettings()) }
         assertEquals(EngageError.Code.INVALID_REQUEST, error.code)
     }
+
+    @Test fun rewardCannotRequestPodsAndCarriesOnlyAnOpaqueVerificationId() {
+        val id = "server_issued_123456"
+        val request = AdRequest("slot", AdFormat.REWARDED, video = VideoConstraints(maxAdsInPod = 1),
+            rewardVerification = RewardVerification(id) { false })
+        val imp = JSONObject(builder.build(request, PrivacySettings()).body).getJSONArray("imp").getJSONObject(0)
+        assertEquals(id, imp.getJSONObject("ext").getString("engage_reward_id"))
+        assertFalse(imp.getJSONObject("video").has("maxseq"))
+        for (invalid in listOf(request.copy(video = VideoConstraints(maxAdsInPod = 2)),
+            request.copy(video = VideoConstraints(maxPodDurationSeconds = 30)),
+            request.copy(format = AdFormat.INSTREAM), request.copy(ext = mapOf("engage_reward_id" to id)))) {
+            assertThrows(EngageError::class.java) { builder.build(invalid, PrivacySettings()) }
+        }
+    }
+
+    @Test fun imaHonorsRestrictedMediaAndNegotiatesHlsAliases() {
+        val mp4 = AdRequest("slot", AdFormat.REWARDED, video = VideoConstraints(mimes = listOf("video/mp4")))
+        assertEquals(listOf("video/mp4"), com.engage.ads.render.video.imaMimeTypes(mp4))
+        val hls = com.engage.ads.render.video.imaMimeTypes(mp4.copy(video = null))
+        assertTrue(hls.containsAll(listOf("application/x-mpegURL", "application/vnd.apple.mpegurl")))
+    }
 }

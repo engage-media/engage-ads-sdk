@@ -188,8 +188,14 @@ function createMockServer() {
           else return json(response, 400, { error: 'unsupported fixture format' });
         }
         if (!SUCCESS_SCENARIOS.has(effectiveScenario)) return json(response, 404, { error: 'unknown scenario' });
-        const vastLinear = read('vast/linear.xml').toString('utf8').replaceAll('{{BASE_URL}}', origin);
-        const vastPod = read('vast/pod.xml').toString('utf8').replaceAll('{{BASE_URL}}', origin);
+        function videoFixture(file) {
+          const xml = read(file).toString('utf8').replaceAll('{{BASE_URL}}', origin);
+          if (url.searchParams.get('media') !== 'hls') return xml;
+          return xml.replaceAll('delivery="progressive" type="video/mp4"', 'delivery="streaming" type="application/x-mpegURL"')
+            .replaceAll('/media/test-card.mp4', '/media/test.m3u8');
+        }
+        const vastLinear = videoFixture('vast/linear.xml');
+        const vastPod = videoFixture('vast/pod.xml');
         const vastRewardedSkippable = read('vast/rewarded-skippable.xml').toString('utf8').replaceAll('{{BASE_URL}}', origin);
         const vastOmidInline = read('vast/omid-inline.xml').toString('utf8').replaceAll('{{BASE_URL}}', origin);
         const vastOmidWrapper = read('vast/omid-wrapper.xml').toString('utf8').replaceAll('{{BASE_URL}}', origin);
@@ -225,6 +231,10 @@ function createMockServer() {
         auctionResponse.id = auctionRequest.id;
         const impid = auctionRequest.imp && auctionRequest.imp[0] ? auctionRequest.imp[0].id : null;
         if (impid) auctionResponse.seatbid[0].bid[0].impid = impid;
+        // Exercise optional VAST verification even on players that omit api=7.
+        if (effectiveScenario === 'omid-pod' && url.searchParams.get('optional') === '1') {
+          delete auctionResponse.seatbid[0].bid[0].apis;
+        }
         const respond = () => json(response, 200, auctionResponse);
         if (scenario === 'delayed') {
           const requestedDelay = Number(url.searchParams.get('ms') || 250);
@@ -252,13 +262,15 @@ function createMockServer() {
         ['/creatives/banner-omid.html', ['creatives/banner-omid.html', 'text/html; charset=utf-8']],
         ['/assets/native-main.svg', ['assets/native-main.svg', 'image/svg+xml']],
         ['/assets/native-main.png', ['assets/native-main.png', 'image/png']],
+        ['/media/test.m3u8', ['media/test.m3u8', 'application/vnd.apple.mpegurl']],
+        ['/media/test0.ts', ['media/test0.ts', 'video/mp2t']],
         ['/media/test-card.mp4', ['media/test-card.mp4', 'video/mp4']],
         ['/media/test-card-15s.mp4', ['media/test-card-15s.mp4', 'video/mp4']]
       ]);
       if (pathname === '/vast/no-fill.xml') { response.writeHead(204, { 'cache-control': 'no-store', ...vastCorsHeaders(request) }); return response.end(); }
       if (staticRoutes.has(pathname)) {
         const [file, type] = staticRoutes.get(pathname);
-        const binary = type === 'video/mp4' || type === 'image/png';
+        const binary = type === 'video/mp2t' || type === 'video/mp4' || type === 'image/png';
         const body = binary ? read(file) : read(file).toString('utf8').replaceAll('{{BASE_URL}}', origin);
         if (type === 'video/mp4' && request.headers.range) {
           const match = /^bytes=(\d*)-(\d*)$/.exec(request.headers.range);

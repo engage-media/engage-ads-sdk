@@ -67,4 +67,12 @@ class VastSupportTest {
         }
         assertEquals(EngageError.Code.MALFORMED_RESPONSE, error.code)
     }
+
+    @Test fun rewardedCountsOnlyTopLevelAdsAndRejectsPods() {
+        val pod = """<VAST xmlns="urn:iab:vast"><Ad sequence="1"/><Ad sequence="2"/></VAST>"""
+        validateVastMarkup(pod)
+        val error = assertThrows(EngageError::class.java) { validateVastMarkup(pod, rewarded = true) }
+        assertEquals(EngageError.Code.UNSUPPORTED_CREATIVE, error.code)
+        validateVastMarkup("<VAST><Ad><Wrapper><Extension><Ad/></Extension></Wrapper></Ad></VAST>", true)
+    }
 }

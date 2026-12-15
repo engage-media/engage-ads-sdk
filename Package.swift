@@ -9,8 +9,8 @@ let package = Package(
         .library(name: "EngageAdsTV", targets: ["EngageAdsTV"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/googleads/swift-package-manager-google-interactive-media-ads-ios.git", exact: "3.33.0"),
-        .package(url: "https://github.com/googleads/swift-package-manager-google-interactive-media-ads-tvos.git", exact: "4.17.0"),
+        .package(url: "https://github.com/googleads/swift-package-manager-google-interactive-media-ads-ios.git", exact: "3.34.1"),
+        .package(url: "https://github.com/googleads/swift-package-manager-google-interactive-media-ads-tvos.git", exact: "4.18.1"),
     ],
     targets: [
         .target(name: "EngageAdsCore", path: "apple/Core/Sources/EngageAdsCore"),

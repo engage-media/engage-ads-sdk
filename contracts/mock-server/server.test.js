@@ -312,3 +312,18 @@ test('inspection captures parsed OpenRTB body and protocol headers only', async 
     body: { id: 'inspect-request', imp: [{ id: 'inspect-imp', tagid: 'inspect-placement' }] }
   });
 });
+
+test('HLS-only mobile and pod fixtures serve a playlist and MPEG-TS segment', async () => {
+  for (const [name, count] of [['rewarded', 1], ['pod', 2]]) {
+    const response = await postScenario(name + '?media=hls');
+    const xml = (await response.json()).seatbid[0].bid[0].adm;
+    assert.equal(xml.split('/media/test.m3u8').length - 1, count);
+    assert.doesNotMatch(xml, /video\/mp4/);
+    assert.match(xml, /delivery="streaming"/);
+  }
+  const playlist = await fetch(instance.origin + '/media/test.m3u8');
+  assert.match(await playlist.text(), /test0\.ts/);
+  const segment = await fetch(instance.origin + '/media/test0.ts');
+  assert.equal(segment.headers.get('content-type'), 'video/mp2t');
+  assert.equal(new Uint8Array(await segment.arrayBuffer())[0], 0x47);
+});

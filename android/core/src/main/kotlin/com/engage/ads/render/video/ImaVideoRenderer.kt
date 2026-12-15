@@ -49,6 +49,7 @@ internal class ImaVideoRenderer(
     private var displayContainer: AdDisplayContainer? = null
     private var currentMedia: AdMediaInfo? = null
     private var pausedContent = false
+    private var pausedForFocus = false
     private var destroyed = false
     private var started = false
     private var currentCreativeStarted = false
@@ -79,7 +80,15 @@ internal class ImaVideoRenderer(
         view.requestFocus()
         focusListener = ViewTreeObserver.OnWindowFocusChangeListener { hasFocus ->
             if (!started || terminal.get()) return@OnWindowFocusChangeListener
-            guardLifecycle("IMA focus update") { if (hasFocus) adsManager?.resume() else adsManager?.pause() }
+            guardLifecycle("IMA focus update") {
+                if (!hasFocus) {
+                    pausedForFocus = true
+                    adsManager?.pause()
+                } else if (pausedForFocus) {
+                    pausedForFocus = false
+                    adsManager?.resume()
+                }
+            }
         }.also { view.viewTreeObserver.addOnWindowFocusChangeListener(it) }
         exo.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
@@ -119,7 +128,9 @@ internal class ImaVideoRenderer(
                 adsManager = manager.apply {
                     addAdErrorListener { fail(EngageError(EngageError.Code.RENDER, "IMA manager error: ${it.error.message}")) }
                     addAdEventListener { adEvent -> guardLifecycle("IMA ad event") { onAdEvent(adEvent) } }
-                    init(factory.createAdsRenderingSettings())
+                    init(factory.createAdsRenderingSettings().apply {
+                        setMimeTypes(imaMimeTypes(request))
+                    })
                 }
             } catch (error: Exception) {
                 fail(EngageError(EngageError.Code.RENDER, "IMA initialization failed", error))
@@ -151,6 +162,10 @@ internal class ImaVideoRenderer(
             // IMA 3.40 does not expose a separate IMPRESSION enum. STARTED is emitted
             // when IMA has started the creative and dispatched its VAST impression.
             com.google.ads.interactivemedia.v3.api.AdEvent.AdEventType.STARTED -> {
+                if (format == AdFormat.REWARDED && !isVisible()) {
+                    fail(EngageError(EngageError.Code.RENDER, "Rewarded playback started outside the foreground"))
+                    return
+                }
                 started = true
                 currentCreativeStarted = true
                 dispatchDisplayedWhenVisible()
@@ -158,11 +173,17 @@ internal class ImaVideoRenderer(
             com.google.ads.interactivemedia.v3.api.AdEvent.AdEventType.CLICKED, com.google.ads.interactivemedia.v3.api.AdEvent.AdEventType.TAPPED -> callback?.clicked(null)
             com.google.ads.interactivemedia.v3.api.AdEvent.AdEventType.COMPLETED -> {
                 if (!currentCreativeStarted || currentCreativeCompleted || !displayedSent.get()) return
+                if (format == AdFormat.REWARDED && !isVisible()) {
+                    fail(EngageError(EngageError.Code.RENDER, "Rewarded playback ended outside the foreground"))
+                    return
+                }
                 currentCreativeCompleted = true
                 callback?.adCompleted()
                 if (format == AdFormat.REWARDED && rewardSent.compareAndSet(false, true)) callback?.rewardEarned()
             }
             com.google.ads.interactivemedia.v3.api.AdEvent.AdEventType.SKIPPED -> {
+                currentCreativeStarted = false
+                diagnostics.emitSafely(DiagnosticEvent(DiagnosticEvent.Level.INFO, "ad_skipped", "Video skipped"))
                 val soleCreative = event.ad?.adPodInfo?.totalAds == 1
                 if ((format == AdFormat.REWARDED || soleCreative) && terminal.compareAndSet(false, true)) {
                     handler.removeCallbacks(creativeTimeout); removeVisibilityListener(); resumeContent(); restoreFocus()
@@ -180,7 +201,9 @@ internal class ImaVideoRenderer(
     override fun loadAd(media: AdMediaInfo, podInfo: AdPodInfo) {
         guardLifecycle("video load") {
             currentMedia = media
-            player?.apply { setMediaItem(MediaItem.fromUri(Uri.parse(media.url))); prepare() }
+            val item = MediaItem.Builder().setUri(Uri.parse(media.url))
+            if (isHlsMime(media.videoMimeType)) item.setMimeType("application/x-mpegURL")
+            player?.apply { setMediaItem(item.build()); prepare() }
         }
     }
 
@@ -221,6 +244,11 @@ internal class ImaVideoRenderer(
 
     private val progressTick = object : Runnable {
         override fun run() {
+            if (format == AdFormat.REWARDED && displayedSent.get() && !currentCreativeCompleted &&
+                (playerView?.isAttachedToWindow != true || (!pausedForFocus && !isVisible()))) {
+                fail(EngageError(EngageError.Code.RENDER, "Rewarded video is no longer visible"))
+                return
+            }
             val media = currentMedia
             if (!destroyed && media != null) notifyImaCallbacks("progress") { it.onAdProgress(media, adProgress) }
             if (!destroyed) handler.postDelayed(this, 250)
@@ -240,13 +268,15 @@ internal class ImaVideoRenderer(
         if (pausedContent) { pausedContent = false; contentController?.resumeContent() }
     }
 
+    private fun isVisible(): Boolean {
+        val view = playerView ?: return false
+        val rect = android.graphics.Rect()
+        return view.width > 0 && view.height > 0 && view.isActuallyVisible() &&
+            view.getGlobalVisibleRect(rect) && rect.width() > 0 && rect.height() > 0
+    }
+
     private fun dispatchDisplayedWhenVisible() {
         val view = playerView ?: return
-        fun isVisible(): Boolean {
-            val rect = android.graphics.Rect()
-            return view.width > 0 && view.height > 0 && view.isActuallyVisible() &&
-                view.getGlobalVisibleRect(rect) && rect.width() > 0 && rect.height() > 0
-        }
         if (isVisible()) {
             removeVisibilityListener()
             handler.removeCallbacks(creativeTimeout)
@@ -316,6 +346,7 @@ internal class ImaVideoRenderer(
         playerView?.let { view ->
             try { focusListener?.let { if (view.viewTreeObserver.isAlive) view.viewTreeObserver.removeOnWindowFocusChangeListener(it) } } catch (_: Exception) {}
             try { view.player = null } catch (_: Exception) {}
+            try { (view.parent as? ViewGroup)?.removeView(view) } catch (_: Exception) {}
         }
         playerView = null; focusListener = null
         try { player?.release() } catch (_: Exception) {} finally { player = null }
@@ -338,4 +369,14 @@ private fun com.engage.ads.FriendlyObstructionPurpose.toImaPurpose(): com.google
     com.engage.ads.FriendlyObstructionPurpose.CLOSE_AD -> com.google.ads.interactivemedia.v3.api.FriendlyObstructionPurpose.CLOSE_AD
     com.engage.ads.FriendlyObstructionPurpose.NOT_VISIBLE -> com.google.ads.interactivemedia.v3.api.FriendlyObstructionPurpose.NOT_VISIBLE
     com.engage.ads.FriendlyObstructionPurpose.OTHER -> com.google.ads.interactivemedia.v3.api.FriendlyObstructionPurpose.OTHER
+}
+
+private val hlsMimes = listOf("application/x-mpegURL", "application/x-mpegurl", "application/vnd.apple.mpegurl")
+
+private fun isHlsMime(value: String?) = hlsMimes.any { it.equals(value, ignoreCase = true) }
+
+internal fun imaMimeTypes(request: AdRequest): List<String> {
+    val requested = if (request.format == AdFormat.NATIVE) listOf("video/mp4", "application/x-mpegURL")
+        else (request.video ?: VideoConstraints()).mimes
+    return requested.flatMap { if (isHlsMime(it)) hlsMimes else listOf(it) }.distinct()
 }

@@ -21,14 +21,32 @@ public final class LoadedCreative: @unchecked Sendable {
     private var billed = false
     private var nativeImpressionSent = false
     private var nativeClickSent = false
-    private var notificationTasks: [Task<Void, Never>] = []
+    package let rewardVerification: RewardVerification?
+    package var verificationTimeout: TimeInterval { timeout }
+    private var cancelPlayback: (@Sendable () -> Void)?
+
+    /// One session per creative. Marking the creative destroyed is synchronous even off the main actor.
+    package func bindPlayback(_ cancel: @escaping @MainActor @Sendable () -> Void) throws {
+        try lock.withLock {
+            guard _state != .destroyed else { throw EngageError.destroyed }
+            guard _state == .ready, cancelPlayback == nil else {
+                throw EngageError.invalidState(expected: "unused creative", actual: _state.rawValue)
+            }
+            cancelPlayback = { Task { @MainActor in cancel() } }
+        }
+    }
+
+    package func recordVideoEvent(_ code: String) {
+        diagnostics.emit(.info, code, "Video event", metadata: ["format": format.rawValue])
+    }
     private var measurementClaimed = false
     private var measurementFinish: (@Sendable () -> Void)?
 
     init(markup: String, kind: CreativeKind, format: AdFormat, requestID: String, bidID: String?, billingURL: URL?,
          expiry: Date?, native: NativePayload?, transport: any HTTPTransport, timeout: TimeInterval, creativeTimeout: TimeInterval,
          diagnostics: Diagnostics, measurementBackend: (any MeasurementBackend)?,
-         measurementCapabilities: MeasurementCapabilities?) {
+         measurementCapabilities: MeasurementCapabilities?, rewardVerification: RewardVerification? = nil) {
+        self.rewardVerification = rewardVerification
         self.markup = markup; self.kind = kind; self.format = format; self.requestID = requestID; self.bidID = bidID
         self.billingURL = billingURL; self.expiry = expiry; self.native = native
         self.creativeTimeout = creativeTimeout
@@ -55,11 +73,8 @@ public final class LoadedCreative: @unchecked Sendable {
             return billingURL
         }
         if let billing {
-            let task = Task<Void, Never> { [weak self] in
-                guard let self else { return }
-                await fire([billing], code: "billing_notice_failed")
-            }
-            lock.withLock { if _state == .destroyed { task.cancel() } else { notificationTasks.append(task) } }
+            // A confirmed display commits one bounded attempt, independent of subsequent UI teardown.
+            Task { await fire([billing], code: "billing_notice_failed", committed: true) }
         }
         diagnostics.emit(.info, "displayed", "Creative display began", metadata: ["kind": kind.rawValue])
     }
@@ -96,13 +111,13 @@ public final class LoadedCreative: @unchecked Sendable {
     }
 
     public func destroy() {
-        let cleanup = lock.withLock { () -> ([Task<Void, Never>], (@Sendable () -> Void)?) in
+        let cleanup = lock.withLock { () -> ((@Sendable () -> Void)?, (@Sendable () -> Void)?) in
             _state = .destroyed
-            let tasks = notificationTasks; notificationTasks.removeAll()
+            let cancel = cancelPlayback; cancelPlayback = nil
             let finish = measurementFinish; measurementFinish = nil
-            return (tasks, finish)
+            return (cancel, finish)
         }
-        cleanup.0.forEach { $0.cancel() }
+        cleanup.0?()
         cleanup.1?()
     }
 
@@ -177,9 +192,9 @@ public final class LoadedCreative: @unchecked Sendable {
         await fire(urls, code: "native_click_tracker_failed")
     }
 
-    private func fire(_ urls: [URL], code: String) async {
+    private func fire(_ urls: [URL], code: String, committed: Bool = false) async {
         for url in urls {
-            guard !Task.isCancelled, state != .destroyed else { return }
+            guard committed || (!Task.isCancelled && state != .destroyed) else { return }
             do {
                 let response = try await transport.execute(HTTPRequest(url: url, method: .get, timeout: timeout))
                 if !(200..<300).contains(response.statusCode) { diagnostics.emit(.warning, code, "A notification request returned HTTP \(response.statusCode)") }
@@ -285,13 +300,12 @@ public final class EngageClient: @unchecked Sendable {
             let markup: String
             if let inline = bid.markup, !inline.isEmpty {
                 markup = inline
-                if let win = bid.nurl { Task { [weak self] in await self?.notify(win, code: "win_notice_failed") } }
             } else if let markupURL = bid.nurl {
                 markup = try await fetchMarkup(markupURL)
             } else { throw EngageError.malformedResponse("Selected bid has no creative markup") }
             let kind: CreativeKind = request.format == .native ? .native :
                 ([AdFormat.instream, .rewarded].contains(request.format) || (request.format == .interstitial && request.video != nil) ? .vast : .html)
-            if kind == .vast { try VASTValidator.validate(markup) }
+            if kind == .vast { try VASTValidator.validate(markup, rewarded: request.format == .rewarded) }
             let native: NativePayload?
             if request.format == .native {
                 native = try bid.native ?? OpenRTBResponseParser.parseNative(
@@ -308,12 +322,16 @@ public final class EngageClient: @unchecked Sendable {
                 }
             }
             else { native = nil }
+            if let win = bid.nurl, bid.markup?.isEmpty == false {
+                Task { [weak self] in await self?.notify(win, code: "win_notice_failed") }
+            }
             result = LoadedCreative(markup: markup, kind: kind, format: request.format, requestID: built.id, bidID: bid.bidID,
                                     billingURL: bid.burl, expiry: bid.expiry, native: native,
                                     transport: transport, timeout: configuration.requestTimeout, creativeTimeout: configuration.creativeTimeout,
                                     diagnostics: configuration.diagnostics, measurementBackend: configuration.measurementBackend,
-                                    measurementCapabilities: configuration.measurementCapabilities)
+                                    measurementCapabilities: configuration.measurementCapabilities, rewardVerification: request.rewardVerification)
         case .vastTag(let baseURL, let parameters):
+            try request.validateReward()
             guard request.format == .instream || request.format == .rewarded || (request.format == .interstitial && request.video != nil) else {
                 throw EngageError.unsupported("Direct VAST accepts instream, rewarded, and video interstitial requests")
             }
@@ -322,11 +340,11 @@ public final class EngageClient: @unchecked Sendable {
             }
             let url = try Self.vastURL(baseURL, parameters: parameters, configuration: configuration, privacy: snapshot)
             let markup = try await fetchMarkup(url)
-            try VASTValidator.validate(markup)
+            try VASTValidator.validate(markup, rewarded: request.format == .rewarded)
             result = LoadedCreative(markup: markup, kind: .vast, format: request.format, requestID: UUID().uuidString, bidID: nil,
                                     billingURL: nil, expiry: nil, native: nil, transport: transport,
                                     timeout: configuration.requestTimeout, creativeTimeout: configuration.creativeTimeout, diagnostics: configuration.diagnostics,
-                                    measurementBackend: nil, measurementCapabilities: nil)
+                                    measurementBackend: nil, measurementCapabilities: nil, rewardVerification: request.rewardVerification)
         }
         try lock.withLock {
             guard !destroyed, generation == currentGeneration else { result.destroy(); throw EngageError.destroyed }

@@ -36,6 +36,9 @@ public final class EngageVideoAdSession: NSObject, @preconcurrency IMAAdsLoaderD
     private var contentWasPlaying = false
     private var contentPausedForAd = false
     private var rewardSent = false
+    private var creativeCompleted = false
+    private var visibilityTask: Task<Void, Never>?
+    private var verificationTask: Task<Void, Never>?
     private var rewardEligible = false
     private var displayStarted = false
     private var readinessTask: Task<Void, Never>?
@@ -58,7 +61,6 @@ public final class EngageVideoAdSession: NSObject, @preconcurrency IMAAdsLoaderD
         self.vastMarkup = vastMarkup ?? creative.markup; self.ownsDisplayTransition = vastMarkup == nil
         if let contentPlayer { contentPlayhead = IMAAVPlayerContentPlayhead(avPlayer: contentPlayer) }
         super.init(); adsLoader.delegate = self
-        NotificationCenter.default.addObserver(self, selector: #selector(backgrounded), name: UIApplication.didEnterBackgroundNotification, object: nil)
     }
 
     public func load() {
@@ -69,6 +71,13 @@ public final class EngageVideoAdSession: NSObject, @preconcurrency IMAAdsLoaderD
               UIApplication.shared.applicationState == .active, isVisible(container) else {
             handler?(.error(.rendering("Video ad container must be visible in the foreground before loading"))); return
         }
+        do { try creative.bindPlayback { [weak self] in self?.destroy() } }
+        catch { handler?(.error(error as? EngageError ?? .destroyed)); return }
+        if rewarded, let scene = window.windowScene {
+            NotificationCenter.default.addObserver(self, selector: #selector(backgrounded),
+                name: UIScene.willDeactivateNotification, object: scene)
+        }
+        NotificationCenter.default.addObserver(self, selector: #selector(backgrounded), name: UIApplication.didEnterBackgroundNotification, object: nil)
         loadRequested = true
         let display = IMAAdDisplayContainer(adContainer: container, viewController: controller, companionSlots: nil)
         displayContainer = display
@@ -107,7 +116,10 @@ public final class EngageVideoAdSession: NSObject, @preconcurrency IMAAdsLoaderD
     }
 
     public func adsLoader(_ loader: IMAAdsLoader, adsLoadedWith adsLoadedData: IMAAdsLoadedData) {
-        guard !destroyed, !terminal, let manager = adsLoadedData.adsManager else { return }
+        guard active, let manager = adsLoadedData.adsManager else {
+            adsLoadedData.adsManager?.destroy()
+            return
+        }
         adsManager = manager; manager.delegate = self; manager.initialize(with: nil)
     }
 
@@ -116,13 +128,14 @@ public final class EngageVideoAdSession: NSObject, @preconcurrency IMAAdsLoaderD
     }
 
     public func adsManager(_ adsManager: IMAAdsManager, didReceive event: IMAAdEvent) {
-        guard !destroyed, !terminal else { return }
+        guard active, self.adsManager === adsManager else { return }
         switch event.type {
         case .LOADED:
             if rewarded, event.ad?.adPodInfo.totalAds != 1 { fail(.rendering("Rewarded placements require exactly one creative")); return }
+            creativeCompleted = false
             rewardEligible = rewarded
             handler?(.loaded)
-            guard !destroyed, !terminal, self.adsManager === adsManager else { return }
+            guard active, self.adsManager === adsManager else { return }
             adsManager.start()
         case .STARTED:
             if displayStarted { return }
@@ -133,25 +146,41 @@ public final class EngageVideoAdSession: NSObject, @preconcurrency IMAAdsLoaderD
                 fail(.rendering("Video ad started without a visible foreground container")); return
             }
             guard ownsDisplayTransition else { handler?(.displayed); return }
-            do { try creative.beginDisplayImmediately(); handler?(.displayed) }
+            do {
+                try creative.beginDisplayImmediately()
+                guard active else { return }
+                handler?(.displayed)
+                if rewarded && active { observeRewardVisibility() }
+            }
             catch let error as EngageError { fail(error) }
             catch { fail(.rendering("Video display transition failed")) }
         case .CLICKED, .TAPPED: handler?(.clicked)
         case .COMPLETE:
-            guard displayStarted else { return }
+            guard displayStarted, !creativeCompleted else { return }
+            if rewarded && !validateRewardVisibility() { return }
+            creativeCompleted = true
+            visibilityTask?.cancel(); visibilityTask = nil
+            creative.recordVideoEvent("ad_completed")
+            guard active else { return }
             handler?(.adCompleted)
-            guard !destroyed, !terminal else { return }
-            if rewarded, rewardEligible, !rewardSent { rewardSent = true; rewardEligible = false; handler?(.rewardEarned) }
+            guard active, rewarded, rewardEligible, !rewardSent, validateRewardVisibility() else { return }
+            rewardEligible = false
+            if creative.rewardVerification == nil { sendReward() }
         case .ALL_ADS_COMPLETED:
-            guard !terminal else { return }; terminal = true
-            removeBackgroundObserver(); readinessTask?.cancel(); readinessTask = nil
-            if ownsDisplayTransition {
-                if displayStarted { creative.finish() }
-                else { creative.reportRenderFailure(.rendering("IMA completed without starting playback")) }
+            guard displayStarted else { fail(.rendering("IMA completed without starting playback")); return }
+            if rewarded, !creativeCompleted { fail(.rendering("Rewarded video did not complete")); return }
+            releaseIMAResources()
+            resumeContentIfNeeded()
+            guard active else { return }
+            if rewarded, let verification = creative.rewardVerification {
+                verifyReward(verification)
+            } else {
+                finishBreak()
             }
-            handler?(.breakCompleted); resumeContentIfNeeded(); releaseIMAResources()
         case .SKIPPED:
             rewardEligible = false
+            creative.recordVideoEvent("ad_skipped")
+            guard active else { return }
             handler?(.dismissed)
             if rewarded {
                 terminal = true; removeBackgroundObserver(); readinessTask?.cancel(); readinessTask = nil
@@ -164,6 +193,7 @@ public final class EngageVideoAdSession: NSObject, @preconcurrency IMAAdsLoaderD
     public func adsManager(_ adsManager: IMAAdsManager, didReceive error: IMAAdError) { fail(.rendering("IMA playback error")) }
 
     public func adsManagerDidRequestContentPause(_ adsManager: IMAAdsManager) {
+        guard active, self.adsManager === adsManager, !contentPausedForAd else { return }
         contentPausedForAd = true
         if let contentController { contentWasPlaying = contentController.isPlaying; contentController.pauseContent() }
         else if let player = contentPlayer { contentWasPlaying = player.timeControlStatus == .playing; player.pause() }
@@ -171,12 +201,75 @@ public final class EngageVideoAdSession: NSObject, @preconcurrency IMAAdsLoaderD
 
     public func adsManagerDidRequestContentResume(_ adsManager: IMAAdsManager) { resumeContentIfNeeded() }
 
+    private var active: Bool { !destroyed && !terminal && creative.state != .destroyed }
+
+    private func validateRewardVisibility() -> Bool {
+        guard active, creative.state == .displaying else { return false }
+        guard let container, let window = container.window, window.windowScene?.activationState == .foregroundActive,
+              isVisible(container) else {
+            fail(.rendering("Rewarded video left the visible foreground"))
+            return false
+        }
+        var area = container.convert(container.bounds, to: window).intersection(window.bounds)
+        var parent = container.superview
+        while let ancestor = parent {
+            if ancestor.clipsToBounds { area = area.intersection(ancestor.convert(ancestor.bounds, to: window)) }
+            parent = ancestor.superview
+        }
+        if area.isEmpty { fail(.rendering("Rewarded video is offscreen")); return false }
+        return true
+    }
+
+    private func observeRewardVisibility() {
+        guard validateRewardVisibility() else { return }
+        visibilityTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 100_000_000)
+                guard !Task.isCancelled, self?.validateRewardVisibility() == true else { return }
+            }
+        }
+    }
+
+    private func verifyReward(_ verification: RewardVerification) {
+        let timeout = creative.verificationTimeout
+        readinessTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            self?.fail(.rendering("Reward verification timed out"))
+        }
+        verificationTask = Task { [weak self] in
+            guard self?.active == true else { return }
+            let approved = try? await verification.verify(verification.opportunityID)
+            guard let self, active, !Task.isCancelled else { return }
+            guard approved == true else { fail(.rendering("Reward verification failed")); return }
+            sendReward()
+            finishBreak()
+        }
+    }
+
+    private func sendReward() {
+        guard active, !rewardSent, creative.state == .displaying else { return }
+        rewardSent = true
+        creative.recordVideoEvent("reward_earned")
+        if active { handler?(.rewardEarned) }
+    }
+
+    private func finishBreak() {
+        guard active else { return }
+        terminal = true
+        removeBackgroundObserver()
+        readinessTask?.cancel(); readinessTask = nil
+        if ownsDisplayTransition { creative.finish() }
+        creative.recordVideoEvent("break_completed")
+        if !destroyed && creative.state != .destroyed { handler?(.breakCompleted) }
+    }
+
     private func fail(_ error: EngageError) {
-        guard !destroyed, !terminal else { return }; terminal = true
+        guard active else { return }; terminal = true
         removeBackgroundObserver()
         rewardEligible = false; readinessTask?.cancel(); readinessTask = nil
         creative.reportRenderFailure(error); releaseIMAResources(); resumeContentIfNeeded()
-        handler?(.error(error))
+        if !destroyed && creative.state != .destroyed { handler?(.error(error)) }
     }
 
     private func resumeContentIfNeeded() {
@@ -190,7 +283,9 @@ public final class EngageVideoAdSession: NSObject, @preconcurrency IMAAdsLoaderD
         return true
     }
     private func removeBackgroundObserver() {
-        NotificationCenter.default.removeObserver(self, name: UIApplication.didEnterBackgroundNotification, object: nil)
+        visibilityTask?.cancel(); visibilityTask = nil
+        verificationTask?.cancel(); verificationTask = nil
+        NotificationCenter.default.removeObserver(self)
     }
     private func releaseIMAResources() {
         adsManager?.delegate = nil
@@ -244,7 +339,9 @@ public final class EngageRewardedAd {
                                            eventHandler: eventHandler)
     }
 
-    public func load() { session.load() }
+    /// Call only after opt-in. Preload the creative separately with EngageClient.load.
+    public func present() { session.load() }
+    public func load() { present() }
     public func destroy() { session.destroy() }
 }
 

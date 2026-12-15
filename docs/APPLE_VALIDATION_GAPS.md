@@ -1,6 +1,6 @@
 # Apple validation gaps
 
-This note separates Apple build checks from acceptance coverage that has not been implemented. Installing Xcode is necessary, but it does not by itself close the renderer release gate.
+This note tracks build checks, automated playback coverage and remaining device qualification for Apple platforms.
 
 ## Existing build and smoke checks
 
@@ -13,19 +13,21 @@ The hosted Xcode 16.4 run for commit `d377337` compiled both native package prod
 
 These checks establish compilation, linkage, basic package test execution, and sample buildability once they pass on a full-Xcode host. They do not launch a sample or validate ad rendering.
 
-## Missing renderer harness and sample coverage
+## Updated playback coverage, 15 December 2026
 
-The iOS example currently exposes banner and OpenRTB instream actions (`apple/Examples/MobileDemo/AppDelegate.swift`). The tvOS example exposes one OpenRTB instream-pod action (`apple/Examples/TVDemo/AppDelegate.swift`). There is no Apple sample action or automated runtime harness for:
+The scene-based apps now include a two-step rewarded example on iOS. [The simulator harness](../scripts/check-apple-video.py) runs MP4 and HLS, pod rejection, cancellation, hiding, simulated verifier approval and denial, and IMA verification fixtures. tvOS runs MP4 and HLS pods plus an optional verification fixture. Physical devices and real campaigns still require validation.
 
-- rewarded completion, skip, playback error, duplicate completion, or invalid multi-ad reward responses;
-- native image registration/readiness/tracking or embedded native video readiness;
-- HTML or video interstitial presentation and cleanup;
-- direct-VAST endpoint playback, wrapper resolution, ordered pods, or pre/mid/post-roll behavior;
-- WKWebView MRAID expand, two-part expand, resize, close, orientation, navigation, exposure, backgrounding, or destruction;
-- IMA `STARTED` billing de-duplication, media error, content pause/restoration, or background cancellation;
-- Apple TV remote skip/back behavior, break cleanup, and content-focus restoration.
+## Remaining renderer coverage
 
-No Apple counterpart to `scripts/check-android-emulator.py` starts the fixture server, launches the sample, selects a scenario, observes events, and verifies notice counts. These cases remain uncovered even after the existing Xcode commands pass.
+Extend the local playback harness or use dedicated device checks for the following cases.
+
+- Rewarded skip, media error and duplicate IMA completion
+- Native image registration, readiness and tracking, plus embedded native video
+- HTML and video interstitial presentation and cleanup
+- Direct VAST playback, wrapper resolution, and scheduling pre-roll, mid-roll and post-roll against content
+- WKWebView MRAID expansion, resizing, orientation, navigation, exposure, backgrounding and destruction
+- Content interruption and restoration, scene changes and failure during the second ad of a pod
+- Apple TV remote skip, Back and content focus restoration
 
 ## Foundation coverage
 

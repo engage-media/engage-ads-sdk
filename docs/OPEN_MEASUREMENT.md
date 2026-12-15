@@ -30,7 +30,7 @@ Custom renderer session hooks are not an OM runtime. Without Engage's namespaced
 - Native 1.2 uses `eventtrackers` with `event: 555`, `method: 2`, script `url`, and optional `ext.vendorKey` / `ext.verification_parameters`. Its request advertises `{event: 555, methods: [2]}` only when the native measurement backend is available. Generic JavaScript trackers and `jstracker` are not an alternative OM implementation.
 - Native verification metadata retains at most the first 32 valid resources, 2,048 UTF-8 bytes per URL, 256 per vendor key, and 4,096 per parameters string. URLs must be HTTPS, with HTTP loopback fixtures permitted for tests. Malformed optional measurement metadata is skipped with a diagnostic; no partial script execution or raw parameter logging. The existing structural limit of 128 total native event trackers still applies to the response as a whole.
 
-Billing remains one `burl` attempt on first display per winning bid. Pods may have multiple IMA measurement sessions; that does not authorize multiple billings. Direct VAST has no separate Engage billing notice. Reward completion remains independent of verification success.
+Billing remains one `burl` attempt on first display per winning bid. Pods may have multiple IMA measurement sessions; that does not authorize multiple billings. Direct VAST has no separate Engage billing notice. OM measurement has no effect on reward eligibility. A publisher may independently require [server approval](VIDEO.md#optional-server-verification) before granting a reward.
 
 ## Reliability and footprint
 
@@ -47,6 +47,12 @@ Engage's partner namespace, Android/Apple SDK artifacts, and corresponding OM se
 The intended production packaging keeps the namespaced custom backend behind the mobile facade so publishers still install one dependency. TV video reuses IMA and should not pull in an additional display-measurement runtime. The current backend interface is an integration boundary, not a requirement for each publisher to write an OM adapter; the Engage-owned adapter and automatic wiring remain dependent on those artifacts.
 
 Before release, verify real OM events with an IAB/measurement-provider validation creative, obstruction geometry, background/foreground state, WebView termination, rapid destroy/rebind, MRAID resizing/expansion, native custom views, pod boundaries, and measurement failure. Exercise Android mobile, iOS/iPadOS, Android TV, supported Fire TV, and tvOS. Complete native Apple builds with full Xcode and retain the actual qualification results.
+
+## Video session checks on 15 December 2026
+
+The local verification client reported OMID support, session start, impression and session finish for one rewarded ad on Android API 35 and iOS 27. On Android TV API 34 it reported two distinct sessions for two creatives in one winning bid. Each platform sent one billing notice. [The session check](../scripts/verify_omid.py) matches the session IDs across all three events.
+
+On the tvOS 27 simulator the optional verification pod completed both ads but produced no OM events. Keep OMID out of tvOS requests and reject bids requiring it. None of these simulator or emulator checks establishes certification or physical-device support.
 
 ## Verification results — 2026-09-17
 
