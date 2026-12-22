@@ -21,6 +21,10 @@ Open Measurement is a production requirement for supported ad inventory. It is s
 
 Custom renderer session hooks are not an OM runtime. Without Engage's namespaced backend, those paths must report measurement unavailable and must not advertise OMID capability. Test doubles verify SDK lifecycle behavior only. They do not establish third-party viewability, measurement correctness, or certification.
 
+## Amazon TV
+
+The [Amazon TV adapters](AMAZON_TV.md) let IMA handle optional verification. Both omit OMID in OpenRTB and reject bids requiring it. The Android TV control run passed the two-session check. A physical Fire TV still needs a successful verification probe before its capability can change. Vega IMA impression events alone do not establish OMID.
+
 ## Protocol profile
 
 - Advertise OMID (`api: [7]`, alongside other supported frameworks) only for the relevant renderer with an available implementation. Native display uses the outer `imp.native.api`, not a field inside its serialized Native 1.2 request. A request containing a native video asset omits custom native OM flags and event 555, because IMA will own the delivered video's session. Its embedded video object may advertise the IMA capability without claiming measurement for the surrounding image/text view.

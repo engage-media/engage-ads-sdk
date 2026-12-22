@@ -1,0 +1,11 @@
+{
+  "name": "@engage-media/ads-vega",
+  "version": "2.0.0-alpha.1",
+  "type": "module",
+  "exports": "./engage-tv.mjs",
+  "files": ["auction.mjs", "engage-tv.mjs"],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "demo": "node demo-server.mjs"
+  }
+}

@@ -1,0 +1,126 @@
+// The Vega WebView uses the same single-winner contract as the native clients.
+const MiB = 1024 * 1024;
+const encoder = new TextEncoder();
+
+function url(value) {
+  const parsed = new URL(value);
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname);
+  if (parsed.username || parsed.password ||
+      !(parsed.protocol === 'https:' || (local && parsed.protocol === 'http:'))) {
+    throw new Error('An HTTPS endpoint is required');
+  }
+  return parsed.href;
+}
+
+export function notice(target) {
+  if (target) fetch(target, {mode: 'no-cors', credentials: 'omit', cache: 'no-store',
+    keepalive: true, redirect: 'error', referrerPolicy: 'no-referrer'}).catch(() => {});
+}
+
+async function read(target, limit, signal, options = {}) {
+  const response = await fetch(url(target), {signal, credentials: 'omit', redirect: 'error',
+    cache: 'no-store', referrerPolicy: 'no-referrer', ...options});
+  if (response.status === 204) return null;
+  if (!response.ok) throw new Error('Ad request failed');
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let result = '';
+  while (true) {
+    const {value, done} = await reader.read();
+    if (done) return result + decoder.decode();
+    limit -= value.byteLength;
+    if (limit < 0) {
+      await reader.cancel();
+      throw new Error('Ad response too large');
+    }
+    result += decoder.decode(value, {stream: true});
+  }
+}
+
+function id() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+export function buildRequest({app, placementId, width, height, startDelay = 0, maxAds = 3,
+  podDuration = 240, maxBitrateKbps, privacy = {}, timeout = 5000}) {
+  if (!app?.bundle?.trim() || !app.name?.trim() || !placementId?.trim() ||
+      ![width, height, maxAds, podDuration, timeout].every(x => Number.isSafeInteger(x) && x > 0) ||
+      !Number.isSafeInteger(startDelay) || startDelay < -2) throw new Error('Invalid TV opportunity');
+  const bit = value => typeof value === 'boolean' ? Number(value) : undefined;
+  const {bundle, name, storeUrl, publisherId} = app;
+  const {gdprApplies, childDirected, usPrivacy, gpp, gppSid, consentString} = privacy;
+  return {
+    id: id(), at: 1, tmax: timeout,
+    imp: [{id: id(), tagid: placementId, secure: 1, video: {
+      w: width, h: height, linearity: 1, plcmt: 1, skip: 0, startdelay: startDelay,
+      poddur: podDuration, maxseq: maxAds, protocols: [2, 3, 5, 6, 7, 8, 11, 12, 13, 14],
+      maxbitrate: maxBitrateKbps, mimes: ['video/mp4']
+    }}],
+    app: {id: bundle, bundle, name, storeurl: storeUrl, publisher: publisherId ? {id: publisherId} : undefined},
+    // No device identifier or OMID claim until qualified on Vega hardware.
+    device: {devicetype: 3, make: 'Amazon', os: 'Vega OS', ua: navigator.userAgent, js: 1, lmt: 1},
+    regs: {gdpr: bit(gdprApplies), coppa: bit(childDirected), us_privacy: usPrivacy, gpp, gpp_sid: gppSid},
+    user: consentString ? {consent: consentString} : undefined
+  };
+}
+
+export function winner(response, request) {
+  const seats = response.seatbid ?? [];
+  if (response.id !== request.id || !Array.isArray(seats) || seats.some(seat => !Array.isArray(seat.bid))) {
+    throw new Error('Invalid auction response');
+  }
+  const bids = seats.flatMap(seat => seat.bid);
+  if (!bids.length) return null;
+  const [bid] = bids;
+  if (bids.length !== 1 || bid.impid !== request.imp[0].id || typeof bid.id !== 'string' || !bid.id.trim() ||
+      !Number.isFinite(bid.price) || bid.price < 0 || (bid.exp != null && (!Number.isSafeInteger(bid.exp) || bid.exp <= 0))) {
+    throw new Error('Invalid winner');
+  }
+  if (bid.api != null || (bid.apis != null && (!Array.isArray(bid.apis) || bid.apis.length))) {
+    throw new Error('Unsupported required API');
+  }
+  return {markup: bid.adm, win: bid.nurl == null ? null : url(bid.nurl),
+    bill: bid.burl == null ? null : url(bid.burl), expires: bid.exp == null ? Infinity : Date.now() + bid.exp * 1000};
+}
+
+export async function loadVideo(options, signal) {
+  const {endpoint, protocol = 'openrtb26'} = options;
+  let ad;
+  if (protocol === 'vast') {
+    ad = {markup: await read(endpoint, MiB, signal), expires: Infinity};
+    if (!ad.markup?.trim()) return null;
+  } else if (protocol === 'openrtb26') {
+    const request = buildRequest(options);
+    const body = JSON.stringify(request);
+    if (encoder.encode(body).length > MiB) throw new Error('Ad request too large');
+    const raw = await read(endpoint, 2 * MiB, signal, {method: 'POST', body,
+      headers: {'content-type': 'application/json', 'x-openrtb-version': '2.6'}});
+    if (raw === null) return null;
+    ad = winner(JSON.parse(raw), request);
+    if (!ad) return null;
+    if (!ad.markup && ad.win) {
+      ad.markup = await read(ad.win, MiB, signal);
+      ad.win = null;
+    }
+  } else throw new Error('Unknown ad protocol');
+  const xml = ad.markup;
+  if (typeof xml !== 'string' || encoder.encode(xml).length > MiB || /<!DOCTYPE|<!ENTITY/i.test(xml)) {
+    throw new Error('Invalid VAST markup');
+  }
+  const root = new DOMParser().parseFromString(xml, 'application/xml').documentElement;
+  if (root.localName !== 'VAST' || root.querySelector('parsererror')) throw new Error('Invalid VAST document');
+  const items = Array.from(root.children).filter(node => node.localName === 'Ad');
+  if (!items.length) return null;
+  for (const item of items) {
+    // Leave wrapper resolution to IMA. Reject known unsupported inline inventory before nurl.
+    if (item.querySelector('Wrapper')) continue;
+    const linear = item.querySelector('InLine Linear');
+    const playable = linear && Array.from(linear.querySelectorAll('MediaFile')).some(media =>
+      media.getAttribute('type')?.toLowerCase() === 'video/mp4' && !media.hasAttribute('apiFramework')
+        && media.textContent.trim());
+    if (!playable || linear.hasAttribute('skipoffset')) throw new Error('Unsupported inline TV creative');
+  }
+  if (signal.aborted || ad.expires <= Date.now()) throw new Error('Stale ad');
+  notice(ad.win);
+  return ad;
+}

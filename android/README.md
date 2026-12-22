@@ -2,6 +2,8 @@
 
 The Android SDK requires API 24 or newer, compiles against API 35, and uses JDK 17. The standalone build contains `core`, `mobile`, `tv`, `sample-mobile`, and `sample-tv` modules. Applications normally depend on `engage-ads-mobile` or `engage-ads-tv`; both bring in `engage-ads-core`.
 
+For Android-based Amazon Fire TV, use the TV facade and follow the [Fire OS integration and device checks](../docs/AMAZON_TV.md). Vega OS requires the [WebView adapter](../vega/README.md).
+
 ## Build and test
 
 From the repository root, run:

@@ -65,13 +65,14 @@ function readBody(request, maxBytes = MAX_BODY_BYTES) {
   });
 }
 
-function createMockServer() {
+function createMockServer({ serveDemo } = {}) {
   const state = { requests: [], notices: [], measurement: { scriptRequests: [], events: [] } };
   const server = http.createServer(async (request, response) => {
     const origin = `http://${request.headers.host}`;
     const url = new URL(request.url, origin);
     const pathname = url.pathname;
     try {
+      if (serveDemo?.(request, response, pathname)) return;
       if (request.method === 'GET' && pathname === '/_inspect') return json(response, 200, state);
       if (request.method === 'POST' && pathname === '/_reset') {
         await readBody(request);
@@ -296,8 +297,8 @@ function createMockServer() {
   return { server, state };
 }
 
-function listen(port = 0, host = '127.0.0.1') {
-  const instance = createMockServer();
+function listen(port = 0, host = '127.0.0.1', options) {
+  const instance = createMockServer(options);
   return new Promise((resolve, reject) => {
     instance.server.once('error', reject);
     instance.server.listen(port, host, () => {

@@ -49,6 +49,7 @@ internal class VastUrlBuilder(private val clock: Clock = Clock.systemUTC()) {
         }
         val builder = source.buildUpon().clearQuery()
         source.queryParameterNames.forEach { key ->
+            if (privacy.limitAdTracking == true && key.lowercase() in IDENTITY_KEYS) return@forEach
             source.getQueryParameters(key).forEach { value -> expand(value)?.let { builder.appendQueryParameter(key, it) } }
         }
         endpoint.parameters.forEach { (key, value) ->
@@ -60,6 +61,6 @@ internal class VastUrlBuilder(private val clock: Clock = Clock.systemUTC()) {
 
     private companion object {
         val MACRO = Regex("\\[[A-Z][A-Z0-9_]*\\]")
-        val IDENTITY_KEYS = setOf("ifa", "idfa", "adid", "advertising_id")
+        val IDENTITY_KEYS = setOf("ifa", "idfa", "adid", "advertising_id", "advertisingid", "rdid", "aaid", "gaid")
     }
 }

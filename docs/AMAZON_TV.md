@@ -1,0 +1,41 @@
+# Amazon Fire TV video
+
+Choose the integration by [device operating system](https://developer.amazon.com/docs/fire-tv/fire-os-overview). Sticks, Cubes and TVs with Fire TV built in can have different runtimes.
+
+| Runtime | Integration | Tested scope |
+| --- | --- | --- |
+| Fire OS 6 and later Android-based releases | `engage-ads-tv` and `engage-ads-core` | Android TV emulator playback, Fire TV feature and privacy simulations. Physical Fire OS validation pending |
+| Vega OS 2.0 | [Vega WebView preview](../vega/README.md) | Amazon Vega Virtual Device, non-skippable MP4, OpenRTB pods and direct VAST |
+| Fire OS 5 | Unsupported | API 22 is below the library's API 24 minimum |
+
+## Android-based Fire TV
+
+Use the [Android installation instructions](../android/README.md). For a local staged build, add the extracted Maven repository alongside `google()` and `mavenCentral()`. Install `com.github.engage-media:engage-ads-tv:2.0.0-alpha.1` and enable core library desugaring. Supply the correct Amazon store identifier and listing URL agreed with your ad server. The SDK does not infer the store identifier from the Android package name.
+
+```kotlin
+val client = EngageTv.create(context, EngageConfiguration(
+    endpoint = Endpoint.OpenRTB26(auctionUrl),
+    app = AppMetadata(storeId, appName, storeUrl),
+    deviceCategory = DeviceCategory.TV
+))
+client.updatePrivacy(publisherPrivacy)
+```
+
+Request instream video and use a stable focus target. See the [TV sample](../android/sample-tv/src/main/kotlin/com/engage/ads/sample/tv/MainActivity.kt) and [playback guide](VIDEO.md). Register the appropriate TV launcher actions in the application. The sample supports both launcher categories and makes touch and Leanback features optional.
+
+The TV client uses [Amazon's device feature](https://developer.amazon.com/docs/device-specs/identify-fire-tv-devices) to detect Fire OS. Before each load it checks the [system tracking preference](https://developer.amazon.com/docs/policy-center/advertising-id) on the worker thread. Missing or unreadable settings, opt-out, child-directed requests, or a stale publisher ID force limited tracking and suppress the SDK's ID. A publisher-supplied ID is checked against the current Amazon advertising ID. The SDK never populates an absent ID. Use `[IFA]` and `[LIMITADTRACKING]` in direct tag query values. Keep raw identifiers out of URLs, headers, custom extensions and creative markup.
+
+Fire TV omits OpenRTB OMID capability and rejects mandatory OMID bids pending device qualification. Optional verification passes through to IMA. Avoid promising Google Play services on Fire OS.
+
+## Validation
+
+Use a dedicated device with debugging enabled. The runner installs the debug sample, resets logcat, drives the remote, and uses a temporary reverse port to a loopback fixture server. It rebuilds the local default APK after the run. The installed validation build has a temporary endpoint and is intended only for this run.
+
+```sh
+adb devices
+python3 scripts/check-fire-tv.py --serial "$SERIAL"
+```
+
+Use `--probe-omid` to require one complete measurement session per creative. Pass `--android-tv` only for a non-Amazon control run. For the prebuilt Fire OS demo, run `node vega/demo-server.mjs`, reverse TCP port 8794 with `adb -s "$SERIAL" reverse tcp:8794 tcp:8794`, and install the demo APK. Remove the forwarding with `adb -s "$SERIAL" reverse --remove tcp:8794` after testing.
+
+The release matrix still needs physical Fire TV Stick, Cube and built-in TV checks, including older supported Fire OS devices, production media profiles, content pause and restoration, remote control, privacy changes, and independent tracker and billing reconciliation. Use an authorized test campaign for that work.

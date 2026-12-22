@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engage TV · Vega</title>
+<style>
+  body { margin: 5vh 6vw; color: white; background: #101820; font: 2.6vh system-ui; }
+  button { color: inherit; background: #21495c; font: inherit; padding: .5em 1em; margin-right: 1em; border: 0; }
+  button:focus { outline: .16em solid #47ead2; }
+  section { margin: 3vh auto; position: relative; width: min(88vw, 119vh); aspect-ratio: 16 / 9; background: black; }
+  video, #ads { position: absolute; width: 100%; height: 100%; inset: 0; }
+  output { color: #90ffe1; }
+</style>
+<h1>Engage TV · Vega</h1>
+<button id="watch" autofocus>Load ad break</button><output id="status">Ready</output>
+<section><video id="content" playsinline></video><div id="ads"></div></section>
+<script src="https://imasdk.googleapis.com/js/sdkloader/ima3.js" async></script>
+<script type="module">
+  import {createTvBreak} from './engage-tv.mjs';
+  const button = document.querySelector('button');
+  const output = document.querySelector('output');
+  const report = name => {
+    fetch('/demo-event/' + encodeURIComponent(name), {method: 'POST'}).catch(() => {});
+  };
+  report('ready');
+  const params = new URLSearchParams(location.search);
+  const cases = {pod: 'openrtb/2.6/pod', hls: 'openrtb/2.6/pod?media=hls', direct: 'vast/pod.xml',
+    skip: 'openrtb/2.6/rewarded-skippable', empty: 'openrtb/2.6/no-fill', omid: 'openrtb/2.6/omid-pod',
+    malformed: 'openrtb/2.6/malformed', error: 'vast/media-error.xml'};
+  const tag = 'https://pubads.g.doubleclick.net/gampad/ads?iu=/21775744923/external/single_ad_samples&sz=640x480&cust_params=sample_ct%3Dredirectlinear&ciu_szs=300x250%2C728x90&gdfp_req=1&output=vast&unviewed_position_start=1&env=vp&correlator=';
+  const scenario = params.get('case');
+  const samples = {
+    google: tag.replace('redirectlinear', 'linear'),
+    redirect: tag
+  };
+  const external = Object.hasOwn(samples, scenario);
+  const route = Object.hasOwn(cases, scenario) ? cases[scenario] : cases.pod;
+  let ad;
+  function onEvent(name) {
+    output.textContent = name;
+    report(name);
+    console.info('EngageTV', name);
+    if (name === 'loaded') button.textContent = 'Play ad break';
+    if (['error', 'breakCompleted', 'dismissed', 'noFill'].includes(name)) {
+      button.textContent = 'Load ad break';
+      button.focus();
+    }
+  }
+  button.onclick = () => {
+    if (ad?.state === 'ready') {
+      if (!window.google?.ima) { output.textContent = 'Waiting for IMA. Press again to play.'; return; }
+      button.textContent = 'Playing ads';
+      return ad.display();
+    }
+    if (ad && ad.state !== 'ended') return;
+    ad = createTvBreak({container: document.querySelector('#ads'), content: document.querySelector('video'),
+      app: {bundle: 'com.engage.example.vegatv', name: 'Engage TV'}, placementId: 'sample-tv-pod',
+      maxBitrateKbps: 155, onImaError: code => report('ima' + code),
+      endpoint: external ? samples[scenario] + Date.now() : new URL(route, location.origin).href,
+      protocol: external || route.startsWith('vast/') ? 'vast' : 'openrtb26', onEvent});
+    output.textContent = 'Loading';
+    ad.load();
+  };
+  window.addEventListener('keydown', event => {
+    if (['Escape', 'Backspace', 'GoBack', 'BrowserBack'].includes(event.key) && ad && ad.state !== 'ended') {
+      event.preventDefault();
+      ad.cancel();
+    }
+  });
+  button.focus();
+  if (params.has('test')) {
+    button.click();
+    const deadline = Date.now() + 15000;
+    const ready = setInterval(() => {
+      if (ad.state === 'ended') return clearInterval(ready);
+      if (ad.state === 'ready' && window.google?.ima) {
+        clearInterval(ready);
+        button.click();
+      } else if (Date.now() >= deadline) {
+        clearInterval(ready);
+        report('imaUnavailable');
+      }
+    }, 200);
+  }
+</script>
+</html>

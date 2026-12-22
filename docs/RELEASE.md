@@ -1,6 +1,6 @@
 # SDK v2 release procedure
 
-Android and Apple have independent versions. Android tags use `android-v<version>`; Apple Swift Package Manager tags use `<version>`. Never rewrite a published tag. The v1 Gradle project and historical releases are retained, but all v2 work is under `android/` and `apple/`.
+Android and Apple have independent versions. Android tags use `android-v<version>`; Apple Swift Package Manager tags use `<version>`. Never rewrite a published tag. The v1 Gradle project and historical releases are retained, and v2 targets live under `android/`, `apple/` and `vega/`. The Vega package is a local preview with its own [validation instructions](../vega/README.md).
 
 ## Verification
 

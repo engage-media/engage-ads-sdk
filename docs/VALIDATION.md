@@ -16,6 +16,19 @@ Record tool versions, command, device/OS, result, and relevant diagnostic IDs fo
 
 Automated fixture success is a prerequisite, not a replacement for physical-device checks. MRAID standard conformance creatives must be exercised on both Android WebView and WKWebView. OM SDK certification is not claimed by this project; publish the actual renderer capability matrix.
 
+## Amazon TV preview
+
+See [Amazon integration](AMAZON_TV.md) for setup and the hardware checks that remain.
+
+| Environment | Observed result |
+| --- | --- |
+| Android API 34 TV emulator | Six control runs passed with remote input, including MP4 and HLS pods, direct VAST, no-fill, Back cancellation and optional verification with two OM sessions |
+| Android Fire TV feature simulation | Four tests passed for system opt-out, identifier reset, publisher restrictions, anonymous requests and required API filtering |
+| Vega SDK 2.0.15159, aarch64 Vega Virtual Device | Eleven checks passed with the packaged WebView app. Select played both ads with one win and one bill. Back dismissed without completion. Direct VAST played without an auction notice. No-fill, malformed input, mandatory OMID, HLS-only, skippable and missing-media cases exited without billing. Google's public inline and redirect test ads reached all quartiles and completed. |
+| Builds and local suites | 107 Android tests, 47 shared tests, five Vega tests and ten Python checks passed. Android lint, staging and both fresh consumers passed. Both ARM Vega example packages built. Only the aarch64 package ran. |
+
+The default high-resolution Google sample stalled on the virtual device. The verified sample uses a 155 kbps IMA preference to select a lower rendition. This setting is configurable. The WebView blocked Google's iframe from reaching loopback VAST trackers. IMA events and SDK notice counts were checked separately. No physical Amazon device, live paid campaign, provider receipt or Amazon OMID certification was verified.
+
 ## Video validation on 15 December 2026
 
 The [video examples](VIDEO.md) ran against local fixtures. All mobile and TV targets played MP4 and HLS. Both TV targets played two ordered creatives with one billing notice per winning bid.

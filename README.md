@@ -1,6 +1,6 @@
 # Engage Ads SDK v2
 
-Native Android and Apple SDKs for server-mediated advertising. Your application supplies an OpenRTB 2.6 endpoint or a VAST ad-tag URL. The ad server runs bidding; the SDK requests, renders, and tracks the selected ad.
+Native Android and Apple SDKs and a Vega WebView preview for server-mediated advertising. Your application supplies an OpenRTB 2.6 endpoint or a VAST ad-tag URL. The ad server runs bidding; the SDK requests, renders, and tracks the selected ad.
 
 This tree contains the v2 implementation and release tooling. The initial version is **2.0.0-alpha.1**. Packages are not published merely by building this repository; see [release checks](docs/RELEASE.md) and [validation status](docs/VALIDATION.md).
 
@@ -16,7 +16,9 @@ See [using other mediation SDKs](docs/OTHER_MEDIATION_SDKS.md) for host coordina
 | --- | --- | --- |
 | Android mobile | Banner, interstitial, rewarded, native image/video, in-stream video | Android 7 / API 24 |
 | iOS / iPadOS | Banner, interstitial, rewarded, native image/video, in-stream video | 15 |
-| Android TV / supported Android-based Fire TV | In-stream video and ad pods | API 24 |
+| Android TV | In-stream video and ad pods | API 24 |
+| [Fire TV on Fire OS](docs/AMAZON_TV.md) | Android in-stream video and ad pods, physical validation pending | Fire OS 6 / API 25 |
+| [Fire TV on Vega OS](vega/README.md) | WebView preview, MP4 in-stream ads and pods | Vega OS 2.0 |
 | Apple TV | In-stream video and ad pods | tvOS 15 |
 
 Mobile rich media uses a shared MRAID 3 bridge with native platform containers. Video uses Google IMA with Media3 on Android and AVPlayer on Apple. Capabilities are platform-specific; read [the capability matrix](docs/CAPABILITIES.md).
@@ -72,6 +74,7 @@ For local deterministic ad responses, run the [mock server](contracts/mock-serve
 ## Repository and releases
 
 - `android/`: standalone v2 Gradle build, core, facade modules, and sample apps.
+- `vega/` contains the Amazon Vega WebView adapter and demo.
 - `apple/`: Swift core, mobile/TV renderers, tests, and sample projects.
 - `shared/`: canonical MRAID JavaScript and tests.
 - `contracts/`: wire contract, deterministic fixtures, and mock server.

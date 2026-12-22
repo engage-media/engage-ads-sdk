@@ -30,8 +30,9 @@ class EngageClient(
     private val measurement = OpenMeasurementCoordinator.snapshot(this.configuration.measurementBackend, this.configuration.diagnostics)
     private val privacy = AtomicReference(PrivacySettings())
     private val transport = HttpTransport(this.configuration.requestTimeoutMillis, this.configuration.diagnostics)
-    private val requestBuilder = OpenRtbRequestBuilder(this.configuration, System.getProperty("http.agent").orEmpty(), measurement)
-    private val responseParser = OpenRtbResponseParser(this.configuration.diagnostics, measurement = measurement)
+    private val fireTv = this.configuration.deviceCategory == DeviceCategory.TV && this.context.isFireTv()
+    private val requestBuilder = OpenRtbRequestBuilder(this.configuration, System.getProperty("http.agent").orEmpty(), measurement, videoOmid = !fireTv)
+    private val responseParser = OpenRtbResponseParser(this.configuration.diagnostics, measurement = measurement, videoOmid = !fireTv)
     private val vastUrlBuilder = VastUrlBuilder()
     private val ads = ConcurrentHashMap.newKeySet<EngageAd>()
     private val lifecycleLock = Any()
@@ -50,7 +51,7 @@ class EngageClient(
     fun createAd(request: AdRequest, listener: (AdEvent) -> Unit): EngageAd {
         check(!destroyed.get()) { "client is destroyed" }
         validateEndpoint(request)
-        val ad = EngageAd(context, request, listener, configuration, { privacy.get().deepCopy() }, transport, requestBuilder, responseParser, vastUrlBuilder, noticeScope, measurement, rendererFactoryForTesting, onDestroyed = { ads.remove(it) })
+        val ad = EngageAd(context, request, listener, configuration, { privacy.get().deepCopy() }, transport, requestBuilder, responseParser, vastUrlBuilder, noticeScope, measurement, rendererFactoryForTesting, fireTv = fireTv, onDestroyed = { ads.remove(it) })
         val registered = synchronized(lifecycleLock) {
             if (destroyed.get()) false else ads.add(ad)
         }
@@ -117,6 +118,7 @@ class EngageAd internal constructor(
     private val noticeScope: CoroutineScope,
     private val measurement: OpenMeasurementCoordinator = OpenMeasurementCoordinator.disabled(configuration.diagnostics),
     private val rendererFactoryForTesting: ((LoadedCreative, AdRequest) -> CreativeRenderer)? = null,
+    private val fireTv: Boolean,
     private val onDestroyed: (EngageAd) -> Unit,
     private val clock: Clock = Clock.systemUTC(),
 ) {
@@ -152,7 +154,8 @@ class EngageAd internal constructor(
         val privacySnapshot = privacyProvider()
         scope.launch {
             try {
-                val loaded = loadCreative(snapshot, privacySnapshot)
+                val effectivePrivacy = if (fireTv) context.fireTvPrivacy(privacySnapshot) else privacySnapshot
+                val loaded = loadCreative(snapshot, effectivePrivacy)
                 if (!isCurrent(currentGeneration)) return@launch
                 creative = loaded
                 mutableState.set(AdState.READY)

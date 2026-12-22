@@ -1,0 +1,123 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {buildRequest, winner, loadVideo} from '../auction.mjs';
+import {createTvBreak} from '../engage-tv.mjs';
+import {listen} from '../../contracts/mock-server/server.js';
+
+const options = {app: {bundle: 'tv.demo', name: 'Example'}, placementId: 'mid', startDelay: -1, width: 1280, height: 720};
+const request = buildRequest(options);
+const bid = {id: 'one', impid: request.imp[0].id, price: 1, adm: '<VAST><Ad/></VAST>'};
+const response = (...bids) => ({id: request.id, seatbid: [{bid: bids}]});
+
+test('anonymous CTV request with pod limits and consent, MP4 only', () => {
+  const value = buildRequest({...options, privacy: {childDirected: false, gdprApplies: true,
+    consentString: 'sample', advertisingId: 'omit', limitAdTracking: false}});
+  assert.notEqual(value.id, request.id);
+  assert.equal(value.device.devicetype, 3);
+  assert.equal(value.device.lmt, 1);
+  assert.equal(value.device.ifa, undefined);
+  assert.equal(value.regs.gdpr, 1);
+  assert.equal(value.regs.coppa, 0);
+  assert.equal(value.user.consent, 'sample');
+  const video = value.imp[0].video;
+  assert.equal(video.api, undefined);
+  assert.equal(video.skip, 0);
+  assert.equal(video.startdelay, -1);
+  assert.equal(video.maxseq, 3);
+  assert.deepEqual(video.mimes, ['video/mp4']);
+  assert.throws(() => buildRequest({...options, maxAds: 0}));
+});
+
+test('invalid auctions fail before win and billing notices', () => {
+  assert.equal(winner(response(), request), null);
+  assert.equal(winner(response(bid), request).markup, bid.adm);
+  assert.throws(() => winner(response(bid, bid), request));
+  assert.throws(() => winner({...response(bid), id: 'other'}, request));
+  for (const wrong of [{impid: 'other'}, {price: true}, {price: -1}, {api: 7}, {apis: [7]}, {exp: 0},
+    {burl: 'http://example.com'}, {nurl: 'javascript:void(0)'}]) {
+    assert.throws(() => winner(response({...bid, ...wrong}), request));
+  }
+});
+
+test('HTTP no-fill and rejection fixtures never bill', async t => {
+  const server = await listen();
+  t.after(() => server.close());
+  const load = scenario => loadVideo({...options, endpoint: server.origin + '/openrtb/2.6/' + scenario}, new AbortController().signal);
+  assert.equal(await load('no-fill'), null);
+  for (const scenario of ['malformed', 'ambiguous', 'wrong-request-id', 'omid-pod']) await assert.rejects(load(scenario));
+  assert.deepEqual(server.state.notices, []);
+  assert.equal(server.state.requests[0].headers['x-openrtb-version'], '2.6');
+});
+
+test('cancelled load suppresses late responses and duplicate terminal callbacks', async t => {
+  const server = await listen();
+  t.after(() => server.close());
+  const events = [];
+  const ad = createTvBreak({...options, container: {contains: () => false, clientWidth: 1280, clientHeight: 720},
+    content: {}, onEvent: event => events.push(event), endpoint: server.origin + '/openrtb/2.6/delayed?fixture=pod'});
+  const loading = ad.load();
+  ad.cancel();
+  ad.cancel();
+  assert.equal(await loading, false);
+  assert.deepEqual(events, ['dismissed']);
+  assert.deepEqual(server.state.notices, []);
+  await assert.rejects(ad.load());
+  assert.throws(() => ad.display());
+});
+
+test('two IMA creatives share a bill, release once and resume playing content', async t => {
+  const server = await listen();
+  t.after(() => server.close());
+  const events = [], callbacks = new Map();
+  const globals = {
+    window: new EventTarget(), document: Object.assign(new EventTarget(), {hidden: false}),
+    innerWidth: 1280, innerHeight: 720, getComputedStyle: () => ({visibility: 'visible', opacity: 1}),
+    DOMParser: class {
+      parseFromString() {
+        const media = {textContent: 'video', getAttribute: () => 'video/mp4', hasAttribute: () => false};
+        const linear = {querySelectorAll: () => [media], hasAttribute: () => false};
+        const item = {localName: 'Ad', querySelector: name => name === 'InLine Linear' ? linear : null};
+        return {documentElement: {localName: 'VAST', children: [item, item], querySelector: () => null}};
+      }
+    },
+    google: {ima: {
+      AdEvent: {Type: new Proxy({}, {get: (_, key) => key})},
+      AdErrorEvent: {Type: {AD_ERROR: 'error'}},
+      AdsManagerLoadedEvent: {Type: {ADS_MANAGER_LOADED: 'loaded'}},
+      AdsRenderingSettings: class {},
+      AdsRequest: class { setAdWillAutoPlay() {} setAdWillPlayMuted() {} },
+      AdDisplayContainer: class { initialize() {} destroy() {} },
+      AdsLoader: class {
+        addEventListener(name, listener) { this[name] = listener; }
+        requestAds() { this.loaded({getAdsManager: () => manager}); }
+        destroy() {}
+      }
+    }}
+  };
+  for (const [key, value] of Object.entries(globals)) {
+    const descriptor = Object.getOwnPropertyDescriptor(globalThis, key);
+    Object.assign(globalThis, {[key]: value});
+    t.after(() => descriptor ? Object.defineProperty(globalThis, key, descriptor) : delete globalThis[key]);
+  }
+  let releases = 0, resumes = 0;
+  const manager = {
+    addEventListener(type, handler) { callbacks.set(type, handler); },
+    init() {}, start() {}, destroy() { releases++; }
+  };
+  const container = {isConnected: true, contains: () => false, clientWidth: 1280, clientHeight: 720,
+    getBoundingClientRect: () => ({width: 1280, height: 720, left: 0, top: 0, right: 1280, bottom: 720})};
+  const content = {paused: false, isConnected: true, pause() { this.paused = true; }, async play() { resumes++; }};
+  const ad = createTvBreak({...options, container, content, onEvent: name => events.push(name),
+    endpoint: server.origin + '/openrtb/2.6/pod'});
+  assert.ok(await ad.load());
+  assert.equal(server.state.notices.filter(n => n.kind === 'burl').length, 0);
+  ad.display();
+  for (const type of ['CONTENT_PAUSE_REQUESTED', 'STARTED', 'STARTED', 'COMPLETE', 'COMPLETE', 'STARTED',
+    'COMPLETE', 'ALL_ADS_COMPLETED', 'ALL_ADS_COMPLETED', 'STARTED']) callbacks.get(type)();
+  ad.destroy();
+  assert.deepEqual(events, ['loaded', 'displayed', 'adCompleted', 'adCompleted', 'breakCompleted']);
+  assert.equal(releases, 1);
+  assert.equal(resumes, 1);
+  for (let i = 0; i < 100 && server.state.notices.length < 2; i++) await new Promise(resolve => setTimeout(resolve, 10));
+  assert.deepEqual(server.state.notices.map(n => n.kind).sort(), ['burl', 'nurl']);
+});

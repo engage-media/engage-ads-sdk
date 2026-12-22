@@ -1,6 +1,6 @@
 # v2 capability boundaries
 
-The request builder advertises capabilities implemented by its renderer. The matrix describes the implemented v2 integration profile, not a completed release qualification. Native Apple SDK compilation has passed on hosted Xcode; renderer validation remains outstanding. Automated and physical-device evidence is tracked in [VALIDATION.md](VALIDATION.md).
+The request builder advertises capabilities implemented by its renderer. The matrix describes the implemented v2 integration profile, not a completed release qualification. See [Amazon TV](AMAZON_TV.md) for Fire OS and the separate Vega WebView preview. Automated and physical-device evidence is tracked in [VALIDATION.md](VALIDATION.md).
 
 | Capability | Android mobile / iOS | Android TV / tvOS |
 | --- | --- | --- |
@@ -17,7 +17,7 @@ The request builder advertises capabilities implemented by its renderer. The mat
 | OM measurement for IMA video | IMA owns verification and sessions; platform qualification required | IMA owns sessions where available; physical TV qualification required |
 | OM measurement for custom HTML/native display | Backend lifecycle hooks; Engage-namespaced runtime not bundled yet | Not applicable to supported TV formats |
 
-VAST 4.2 support means the IMA-supported linear-video subset. It is not a claim to implement every optional VAST feature. VAST trackers belong to IMA; the SDK does not also fire them. TV support excludes Samsung Tizen, LG webOS, Roku, and non-Android Fire TV operating systems.
+VAST 4.2 support means the IMA-supported linear-video subset. It is not a claim to implement every optional VAST feature. VAST trackers belong to IMA; the SDK does not also fire them. TV support excludes Samsung Tizen, LG webOS and Roku. The Android library targets Fire OS. The separate Vega WebView module supports linear MP4 creatives.
 
 The pinned native IMA SDKs do not expose an IMPRESSION event in their public enums. Android and Apple therefore use the first STARTED event with a visible foreground container for the SDK's display-time billing trigger. Both deduplicate by winning bid across the pod; IMA still fires the actual VAST tracking URLs. Android's event surface was checked against the 3.40.0 AAR; see also [Apple IMA events](https://developers.google.com/interactive-media-ads/docs/sdks/ios/client-side/reference/Enums/IMAAdEventType).
 
@@ -29,7 +29,7 @@ Native image/video requests enumerate their assets. Native OM verification uses 
 
 There is no standalone Open Measurement SDK certification claim. IMA's built-in measurement support varies by platform and creative. Custom HTML/native support is not complete until Engage's namespaced runtime is integrated and validated. The backend interface alone does not enable measurement. See [Open Measurement](OPEN_MEASUREMENT.md) for ownership, wire behavior, and qualification gates. A bid explicitly requiring OMID is rejected when its actual rendering path lacks the capability.
 
-Android video and iOS video advertise IMA OM support. tvOS preserves VAST verification metadata and exposes friendly-obstruction integration, but conservatively omits OMID request capability pending platform validation. Custom-measured MRAID creatives currently reject two-part expansion with a defined error to avoid measuring the wrong document; unmeasured two-part expansion is unchanged.
+Android video outside Fire TV and iOS video advertise IMA OM support. Fire TV on both Fire OS and Vega OS omits OMID and rejects bids requiring it. tvOS preserves VAST verification metadata and exposes friendly-obstruction integration, but conservatively omits OMID request capability pending platform validation. Custom-measured MRAID creatives currently reject two-part expansion with a defined error to avoid measuring the wrong document; unmeasured two-part expansion is unchanged.
 
 ## Protocol restrictions
 
