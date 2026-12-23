@@ -12,7 +12,6 @@ internal class OpenRtbRequestBuilder(
     private val configuration: EngageConfiguration,
     private val userAgent: String,
     private val measurement: OpenMeasurementCoordinator = OpenMeasurementCoordinator.disabled(configuration.diagnostics),
-    private val videoOmid: Boolean = true,
 ) {
     fun build(request: AdRequest, privacy: PrivacySettings): WireRequest {
         request.validateReward()
@@ -81,7 +80,7 @@ internal class OpenRtbRequestBuilder(
         put("protocols", JSONArray(constraints.protocols))
         put("linearity", 1)
         put("plcmt", placement)
-        if (videoOmid) put("api", JSONArray(listOf(7)))
+        put("api", JSONArray(listOf(7)))
         put("startdelay", constraints.startDelaySeconds)
         request.size?.let { put("w", it.width).put("h", it.height) }
         constraints.minDurationSeconds?.let { put("minduration", it) }

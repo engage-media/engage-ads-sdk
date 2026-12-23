@@ -2,13 +2,18 @@
 
 Open Measurement is a production requirement for supported ad inventory. It is separate from Engage billing, ad impression callbacks, viewability thresholds, and rewards. An OM session or verification script failure must not prevent content restoration or create another billing attempt.
 
-## Implementation plan and ownership
+## What publishers install
 
-1. Freeze session ownership and the wire profile below. The orchestrator owns this document and the shared SDK contract.
-2. Android and Apple implementations own their renderer hooks, safe session lifecycle, capability reporting, friendly obstructions, and platform tests.
-3. Shared fixtures own verification metadata, VAST inline/wrapper/pod examples, a local verification collector, and conformance scenarios.
-4. Integrate staged consumers, test real IMA verification where tools permit, and remeasure release artifact size. Record unavailable checks explicitly.
-5. Complete Engage's IAB partner onboarding, integrate its namespaced native SDK builds, run the physical-device and verification-provider matrix, and complete the applicable compliance process before claiming certified custom-renderer measurement.
+The Engage video dependency includes Google's IMA integration. Android Gradle and Apple Swift Package Manager resolve the player automatically. On Vega the adapter loads Google's hosted script after validating the ad response. Pass VAST verification metadata through unchanged. Publishers do not need a separate OM package or a custom measurement backend for IMA video.
+
+| Video platform | OM delivery | OpenRTB OMID (API 7) |
+| --- | --- | --- |
+| Android mobile, Android TV, Fire OS | [Android IMA](https://developers.google.com/interactive-media-ads/docs/sdks/android/client-side/omsdk) | Advertised, including rewarded mobile |
+| iOS and iPadOS | [iOS IMA](https://developers.google.com/interactive-media-ads/docs/sdks/ios/client-side/omsdk) | Advertised, including rewarded mobile |
+| Vega WebView | [HTML5 IMA](https://developers.google.com/interactive-media-ads/docs/sdks/html5/client-side/omsdk) | Advertised for MP4 in-stream video |
+| Apple TV | [Google's support table](https://developers.google.com/interactive-media-ads/docs/sdks/tvos/client-side/compatibility) excludes OM on tvOS | Omitted. A separate Engage integration would require the [IAB native tvOS build](https://iabtechlab.com/standards/open-measurement-sdk/) and a supported session lifecycle |
+
+The Android consumer check inspects both final APKs for IMA's OM session classes. The simulator checks independently require the verification client to report support, a start, an impression and a finish for each measured creative. Neither check establishes IAB certification.
 
 ## Session ownership
 
@@ -23,7 +28,7 @@ Custom renderer session hooks are not an OM runtime. Without Engage's namespaced
 
 ## Amazon TV
 
-The [Amazon TV adapters](AMAZON_TV.md) let IMA handle optional verification. Both omit OMID in OpenRTB and reject bids requiring it. The Android TV control run passed the two-session check. A physical Fire TV still needs a successful verification probe before its capability can change. Vega IMA impression events alone do not establish OMID.
+The [Fire OS simulation](AMAZON_TV.md) exercised both optional and mandatory OMID pods with Play services disabled. Each ad produced a separate session with matching start, impression and finish IDs. Each pod billed once. The debug switch exercises Engage’s Fire TV branch on Android TV. It cannot emulate Amazon firmware, device attestation or hardware viewability geometry. On Amazon's Vega Virtual Device the verification client independently recorded two sessions in one MP4 break. The WebView blocked Google's iframe from calling loopback VAST trackers, so the check compares actual OM callbacks, IMA playback and Engage billing independently. Use a test HTTPS endpoint for VAST tracker reconciliation.
 
 ## Protocol profile
 
@@ -51,6 +56,10 @@ Engage's partner namespace, Android/Apple SDK artifacts, and corresponding OM se
 The intended production packaging keeps the namespaced custom backend behind the mobile facade so publishers still install one dependency. TV video reuses IMA and should not pull in an additional display-measurement runtime. The current backend interface is an integration boundary, not a requirement for each publisher to write an OM adapter; the Engage-owned adapter and automatic wiring remain dependent on those artifacts.
 
 Before release, verify real OM events with an IAB/measurement-provider validation creative, obstruction geometry, background/foreground state, WebView termination, rapid destroy/rebind, MRAID resizing/expansion, native custom views, pod boundaries, and measurement failure. Exercise Android mobile, iOS/iPadOS, Android TV, supported Fire TV, and tvOS. Complete native Apple builds with full Xcode and retain the actual qualification results.
+
+## Mobile rewarded checks
+
+On Android API 35 and iOS 27, a rewarded ad with mandatory OMID produced one verified session, one billing notice and one earned reward. Verification is separate from reward approval. On both platforms, a deliberately failed verifier download produced no OM impression and still allowed the completed watch to earn one reward with one bill. Denying server approval on iOS withheld the reward. See the [Android reproduction commands](../android/README.md) and [Apple simulator runner](../scripts/check-apple-video.py).
 
 ## Video session checks on 15 December 2026
 

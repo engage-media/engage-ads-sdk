@@ -13,7 +13,8 @@ const instance = await listen(8794, '127.0.0.1', {
       return true;
     }
     if (scenario && path === '/tv' && !request.url.includes('?')) {
-      response.writeHead(302, {location: '/tv?test&case=' + encodeURIComponent(scenario)});
+      const location = scenario === 'back' ? '/tv?case=back' : '/tv?test&case=' + encodeURIComponent(scenario);
+      response.writeHead(302, {location});
       response.end();
       return true;
     }

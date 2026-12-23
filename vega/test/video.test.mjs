@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {getEventListeners} from 'node:events';
 import assert from 'node:assert/strict';
 import {buildRequest, winner, loadVideo} from '../auction.mjs';
 import {createTvBreak} from '../engage-tv.mjs';
@@ -20,7 +21,7 @@ test('anonymous CTV request with pod limits and consent, MP4 only', () => {
   assert.equal(value.regs.coppa, 0);
   assert.equal(value.user.consent, 'sample');
   const video = value.imp[0].video;
-  assert.equal(video.api, undefined);
+  assert.deepEqual(video.api, [7]);
   assert.equal(video.skip, 0);
   assert.equal(video.startdelay, -1);
   assert.equal(video.maxseq, 3);
@@ -30,10 +31,14 @@ test('anonymous CTV request with pod limits and consent, MP4 only', () => {
 
 test('invalid auctions fail before win and billing notices', () => {
   assert.equal(winner(response(), request), null);
-  assert.equal(winner(response(bid), request).markup, bid.adm);
+  for (const apis of [{}, {api: 7}, {apis: [7]}, {api: 7, apis: [7]}]) {
+    assert.equal(winner(response({...bid, ...apis}), request).markup, bid.adm);
+  }
   assert.throws(() => winner(response(bid, bid), request));
   assert.throws(() => winner({...response(bid), id: 'other'}, request));
-  for (const wrong of [{impid: 'other'}, {price: true}, {price: -1}, {api: 7}, {apis: [7]}, {exp: 0},
+  for (const wrong of [{impid: 'other'}, {price: true}, {price: -1}, {exp: 0},
+    {api: 6}, {apis: [7, 6]}, {api: 6, apis: [7]}, {api: 7, apis: [6]}, {apis: 7}, {api: '7'},
+    {apis: ['7']}, {apis: Array(65).fill(7)},
     {burl: 'http://example.com'}, {nurl: 'javascript:void(0)'}]) {
     assert.throws(() => winner(response({...bid, ...wrong}), request));
   }
@@ -44,7 +49,7 @@ test('HTTP no-fill and rejection fixtures never bill', async t => {
   t.after(() => server.close());
   const load = scenario => loadVideo({...options, endpoint: server.origin + '/openrtb/2.6/' + scenario}, new AbortController().signal);
   assert.equal(await load('no-fill'), null);
-  for (const scenario of ['malformed', 'ambiguous', 'wrong-request-id', 'omid-pod']) await assert.rejects(load(scenario));
+  for (const scenario of ['malformed', 'ambiguous', 'wrong-request-id']) await assert.rejects(load(scenario));
   assert.deepEqual(server.state.notices, []);
   assert.equal(server.state.requests[0].headers['x-openrtb-version'], '2.6');
 });
@@ -89,7 +94,11 @@ test('two IMA creatives share a bill, release once and resume playing content', 
       AdDisplayContainer: class { initialize() {} destroy() {} },
       AdsLoader: class {
         addEventListener(name, listener) { this[name] = listener; }
-        requestAds() { this.loaded({getAdsManager: () => manager}); }
+        requestAds(request) {
+          assert.match(request.adsResponse, /<AdVerifications>/);
+          assert.match(request.adsResponse, /omid-verification[.]js/);
+          this.loaded({getAdsManager: () => manager});
+        }
         destroy() {}
       }
     }}
@@ -108,7 +117,7 @@ test('two IMA creatives share a bill, release once and resume playing content', 
     getBoundingClientRect: () => ({width: 1280, height: 720, left: 0, top: 0, right: 1280, bottom: 720})};
   const content = {paused: false, isConnected: true, pause() { this.paused = true; }, async play() { resumes++; }};
   const ad = createTvBreak({...options, container, content, onEvent: name => events.push(name),
-    endpoint: server.origin + '/openrtb/2.6/pod'});
+    endpoint: server.origin + '/openrtb/2.6/omid-pod'});
   assert.ok(await ad.load());
   assert.equal(server.state.notices.filter(n => n.kind === 'burl').length, 0);
   ad.display();
@@ -120,4 +129,59 @@ test('two IMA creatives share a bill, release once and resume playing content', 
   assert.equal(resumes, 1);
   for (let i = 0; i < 100 && server.state.notices.length < 2; i++) await new Promise(resolve => setTimeout(resolve, 10));
   assert.deepEqual(server.state.notices.map(n => n.kind).sort(), ['burl', 'nurl']);
+});
+
+test('SDK shares the IMA download, isolates cancellation and retries a failed load', async t => {
+  const server = await listen();
+  t.after(() => server.close());
+  const scripts = [];
+  globalThis.document = {
+    querySelector: () => scripts[0],
+    createElement: () => Object.assign(new EventTarget(), {remove() { scripts.splice(scripts.indexOf(this), 1); }}),
+    head: {append: script => scripts.push(script)}
+  };
+  globalThis.DOMParser = class {
+    parseFromString() {
+      const wrapper = {localName: 'Ad', querySelector: key => key === 'Wrapper'};
+      return {documentElement: {localName: 'VAST', children: [wrapper], querySelector: () => null}};
+    }
+  };
+  t.after(() => { delete globalThis.document; delete globalThis.DOMParser; delete globalThis.google; });
+  const make = (scenario = 'omid-pod?optional=1', creativeTimeout = 3000) => createTvBreak({
+    ...options, container: {contains: () => false, clientWidth: 1280, clientHeight: 720},
+    content: {}, creativeTimeout, endpoint: server.origin + '/openrtb/2.6/' + scenario
+  });
+  async function scriptReady() {
+    for (let i = 0; i < 200 && !scripts.length; i++) await new Promise(resolve => setTimeout(resolve, 5));
+    assert.equal(scripts.length, 1);
+    assert.equal(scripts[0].src, 'https://imasdk.googleapis.com/js/sdkloader/ima3.js');
+    return scripts[0];
+  }
+  assert.equal(await make('no-fill').load(), false);
+  assert.equal(scripts.length, 0);
+  const failed = make().load();
+  (await scriptReady()).dispatchEvent(new Event('error'));
+  assert.equal(await failed, false);
+  assert.equal(scripts.length, 0);
+  assert.equal(await make('omid-pod?optional=1', 100).load(), false);
+  assert.equal(scripts.length, 0);
+  assert.deepEqual(server.state.notices, []);
+
+  const first = make(), second = make();
+  const a = first.load();
+  const script = await scriptReady();
+  const b = second.load();
+  for (let i = 0; i < 200 && getEventListeners(script, 'load').length < 2; i++) {
+    await new Promise(resolve => setTimeout(resolve, 5));
+  }
+  assert.equal(getEventListeners(script, 'load').length, 2);
+  first.cancel();
+  assert.equal(await a, false);
+  assert.deepEqual(scripts, [script]);
+  globalThis.google = {ima: {AdsLoader: class {}}};
+  script.dispatchEvent(new Event('load'));
+  assert.equal(await b, true);
+  second.destroy();
+  for (let i = 0; i < 100 && !server.state.notices.length; i++) await new Promise(resolve => setTimeout(resolve, 10));
+  assert.deepEqual(server.state.notices.map(n => n.kind), ['nurl']);
 });

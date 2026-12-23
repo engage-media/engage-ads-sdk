@@ -3,10 +3,13 @@
 
 def check_sessions(measurement, expected):
     events = measurement['events']
-    if not any(row['event'] == 'isSupported' and row.get('method') == 'POST'
-               and (row.get('payload') or {}).get('detail', {}).get('supported') is True
-               for row in events):
-        raise RuntimeError('Verification client did not report OMID support')
+    supported = set()
+    for row in events:
+        payload = row.get('payload') or {}
+        if (row['event'] == 'isSupported' and row.get('method') == 'POST'
+                and payload.get('kind') == 'isSupported' and payload.get('fixtureId') == row['id']
+                and payload.get('detail', {}).get('supported') is True):
+            supported.add(row['id'])
     sessions = None
     for event in ('sessionStart', 'impression', 'sessionFinish'):
         pairs = []
@@ -23,3 +26,12 @@ def check_sessions(measurement, expected):
         if sessions is not None and set(pairs) != sessions:
             raise RuntimeError(f'OMID session mismatch at {event}')
         sessions = set(pairs)
+    if supported != {fixture for fixture, _ in sessions}:
+        raise RuntimeError('Missing or mismatched OMID support per creative')
+
+
+def check_failed_resource(measurement):
+    if not any(row['resource'] == 'omid-failure.js' for row in measurement['scriptRequests']):
+        raise RuntimeError('IMA never requested the failing verification resource')
+    if any(row['event'] == 'impression' for row in measurement['events']):
+        raise RuntimeError('Unexpected OM impression for a failed verification script')

@@ -977,7 +977,8 @@ module$contents$omid$common$exporter_packageExport("OmidVerificationClient", mod
       if (typeof global.fetch === 'function') {
         var request = global.fetch(url, {
           method: 'POST', headers: { 'content-type': 'application/json' }, body: body,
-          credentials: 'omit', cache: 'no-store', keepalive: false
+          // OM verification frames can be removed as soon as the final ad ends.
+          credentials: 'omit', cache: 'no-store', keepalive: true
         });
         if (request && typeof request.catch === 'function') request.catch(function () {});
       } else if (typeof global.XMLHttpRequest === 'function') {

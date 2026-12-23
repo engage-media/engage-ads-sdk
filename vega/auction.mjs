@@ -54,10 +54,10 @@ export function buildRequest({app, placementId, width, height, startDelay = 0, m
     imp: [{id: id(), tagid: placementId, secure: 1, video: {
       w: width, h: height, linearity: 1, plcmt: 1, skip: 0, startdelay: startDelay,
       poddur: podDuration, maxseq: maxAds, protocols: [2, 3, 5, 6, 7, 8, 11, 12, 13, 14],
-      maxbitrate: maxBitrateKbps, mimes: ['video/mp4']
+      api: [7], maxbitrate: maxBitrateKbps, mimes: ['video/mp4']
     }}],
     app: {id: bundle, bundle, name, storeurl: storeUrl, publisher: publisherId ? {id: publisherId} : undefined},
-    // No device identifier or OMID claim until qualified on Vega hardware.
+    // OM measurement does not require a device identifier.
     device: {devicetype: 3, make: 'Amazon', os: 'Vega OS', ua: navigator.userAgent, js: 1, lmt: 1},
     regs: {gdpr: bit(gdprApplies), coppa: bit(childDirected), us_privacy: usPrivacy, gpp, gpp_sid: gppSid},
     user: consentString ? {consent: consentString} : undefined
@@ -76,7 +76,9 @@ export function winner(response, request) {
       !Number.isFinite(bid.price) || bid.price < 0 || (bid.exp != null && (!Number.isSafeInteger(bid.exp) || bid.exp <= 0))) {
     throw new Error('Invalid winner');
   }
-  if (bid.api != null || (bid.apis != null && (!Array.isArray(bid.apis) || bid.apis.length))) {
+  // IMA owns verification. Accept only OMID, including when both API fields are sent.
+  if ((bid.api != null && bid.api !== 7) ||
+      (bid.apis != null && (!Array.isArray(bid.apis) || bid.apis.length > 64 || bid.apis.some(api => api !== 7)))) {
     throw new Error('Unsupported required API');
   }
   return {markup: bid.adm, win: bid.nurl == null ? null : url(bid.nurl),
@@ -121,6 +123,5 @@ export async function loadVideo(options, signal) {
     if (!playable || linear.hasAttribute('skipoffset')) throw new Error('Unsupported inline TV creative');
   }
   if (signal.aborted || ad.expires <= Date.now()) throw new Error('Stale ad');
-  notice(ad.win);
   return ad;
 }

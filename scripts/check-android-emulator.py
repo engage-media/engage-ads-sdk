@@ -10,13 +10,16 @@ import time
 import urllib.request
 import xml.etree.ElementTree as ET
 
-from verify_omid import check_sessions
+from verify_omid import check_failed_resource, check_sessions
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--serial', required=True)
-    parser.add_argument('--require-omid', action='store_true', help='Require one complete OM session per creative')
+    measurement_mode = parser.add_mutually_exclusive_group()
+    measurement_mode.add_argument('--expect-omid-failure', action='store_true',
+                                  help='Require the failing verifier download without an OM impression')
+    measurement_mode.add_argument('--require-omid', action='store_true', help='Require one complete OM session per creative')
     parser.add_argument('--scenario', choices=['banner', 'mraid', 'video', 'rewarded', 'native', 'native-video', 'pod'], default='banner')
     parser.add_argument('--origin', default='http://127.0.0.1:8787')
     parser.add_argument('--direct-vast', action='store_true', help='Expect player tracking and no separate billing notice')
@@ -172,9 +175,14 @@ def main():
                 logs = run('logcat', '-d', '-s', 'EngageSample:I', 'AndroidRuntime:E')
                 if len(click_notices) != 1 or logs.count('EngageSample: Clicked') != 1:
                     raise RuntimeError('Native asset tap must emit one click event and one tracker: ' + logs)
-            if args.require_omid:
+            if args.require_omid or args.expect_omid_failure:
                 time.sleep(2)
-                check_sessions(inspect()['measurement'], 2 if args.scenario == 'pod' else 1)
+                measurement = inspect()['measurement']
+                if args.expect_omid_failure:
+                    check_failed_resource(measurement)
+                else:
+                    check_sessions(measurement, 2 if args.scenario == 'pod' else 1)
+                print('OMID', [(row['id'], row['event']) for row in measurement['events']])
             for tracker_id in args.tracker_id:
                 if not any(n['kind'] == 'complete' and n['id'] == tracker_id for n in state['notices']):
                     raise RuntimeError('IMA completion tracker missing: ' + tracker_id)

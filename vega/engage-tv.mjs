@@ -1,5 +1,45 @@
 import {loadVideo, notice} from './auction.mjs';
 
+// IMA includes OM for web video. Reuse the page's player and leave verification
+// in IMA's default restricted access mode. Never create a second OM session.
+const imaUrl = 'https://imasdk.googleapis.com/js/sdkloader/ima3.js';
+let pending;
+function ensureIma(signal) {
+  if (globalThis.google?.ima?.AdsLoader) return;
+  if (signal.aborted) throw signal.reason;
+  if (!pending) {
+    const existing = document.querySelector(`script[src="${imaUrl}"]`);
+    const script = existing || document.createElement('script');
+    if (!existing) {
+      script.async = true;
+      script.src = imaUrl;
+    }
+    pending = {script, owned: !existing, waiting: 0};
+  }
+  const entry = pending;
+  const {script} = entry;
+  return new Promise((resolve, reject) => {
+    function done() {
+      script.removeEventListener('load', done);
+      script.removeEventListener('error', done);
+      signal.removeEventListener('abort', done);
+      const ready = globalThis.google?.ima?.AdsLoader;
+      if (--entry.waiting === 0) {
+        if (!ready && entry.owned) script.remove();
+        pending = undefined;
+      }
+      if (ready && !signal.aborted) resolve();
+      else reject(new Error('IMA unavailable'));
+    }
+    script.addEventListener('load', done);
+    script.addEventListener('error', done);
+    signal.addEventListener('abort', done);
+    if (++entry.waiting === 1 && entry.owned) {
+      try { document.head.append(script); } catch { done(); }
+    }
+  });
+}
+
 function visible(container) {
   const rect = container.getBoundingClientRect();
   if (!container.isConnected || document.hidden || !rect.width || !rect.height ||
@@ -128,8 +168,13 @@ export function createTvBreak({container, content, onEvent = () => {}, timeout =
         const result = await loadVideo({...options, timeout,
           width: container.clientWidth, height: container.clientHeight}, controller.signal);
         if (state !== 'loading') return false;
-        clearTimeout(timer);
         if (!result) { finish('noFill'); return false; }
+        watch(creativeTimeout);
+        await ensureIma(controller.signal);
+        if (state !== 'loading') return false;
+        if (result.expires <= Date.now()) throw new Error('Stale ad');
+        clearTimeout(timer);
+        notice(result.win);
         ad = result;
         state = 'ready';
         emit('loaded');

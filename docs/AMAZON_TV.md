@@ -25,7 +25,11 @@ Request instream video and use a stable focus target. See the [TV sample](../and
 
 The TV client uses [Amazon's device feature](https://developer.amazon.com/docs/device-specs/identify-fire-tv-devices) to detect Fire OS. Before each load it checks the [system tracking preference](https://developer.amazon.com/docs/policy-center/advertising-id) on the worker thread. Missing or unreadable settings, opt-out, child-directed requests, or a stale publisher ID force limited tracking and suppress the SDK's ID. A publisher-supplied ID is checked against the current Amazon advertising ID. The SDK never populates an absent ID. Use `[IFA]` and `[LIMITADTRACKING]` in direct tag query values. Keep raw identifiers out of URLs, headers, custom extensions and creative markup.
 
-Fire TV omits OpenRTB OMID capability and rejects mandatory OMID bids pending device qualification. Optional verification passes through to IMA. Avoid promising Google Play services on Fire OS.
+The TV dependency brings in Android IMA and its OM runtime. Android-based Fire TV advertises `video.api: [7]` and accepts OMID-required VAST. Preserve `AdVerifications` in your VAST response and let IMA manage one session per creative. Do not install another OM runtime for these ads. An Android TV emulator with Play services disabled exercised the Fire TV privacy and measurement code. Amazon firmware and hardware remain unverified.
+
+## Vega OS
+
+Use the [Vega WebView adapter](../vega/README.md). Engage loads Google HTML5 IMA, including OM, after it validates the ad. The adapter advertises API 7 and limits requests to non-skippable MP4. Keep the content video and ad overlay in the same WebView. Do not register a second measurement session.
 
 ## Validation
 
@@ -36,6 +40,14 @@ adb devices
 python3 scripts/check-fire-tv.py --serial "$SERIAL"
 ```
 
-Use `--probe-omid` to require one complete measurement session per creative. Pass `--android-tv` only for a non-Amazon control run. For the prebuilt Fire OS demo, run `node vega/demo-server.mjs`, reverse TCP port 8794 with `adb -s "$SERIAL" reverse tcp:8794 tcp:8794`, and install the demo APK. Remove the forwarding with `adb -s "$SERIAL" reverse --remove tcp:8794` after testing.
+Use `--probe-omid` to require one complete measurement session per creative. On a dedicated Android TV emulator with no Amazon tracking settings, run the following command.
+
+```sh
+python3 scripts/check-fire-tv.py --serial "$SERIAL" --simulate-fire-tv --probe-omid
+```
+
+The debug build forces the SDK's Fire TV branch. The emulator supplies Android's player, WebView and system services. The runner checks limited tracking, absence of an advertising ID, OMID signaling and playback. It leaves system settings and Play services unchanged. For the closest reproduction, use an isolated read-only emulator with Google Play services disabled. Use `--android-tv` for the standard control run. Release builds always use real device detection.
+
+For the prebuilt Fire OS demo, run `node vega/demo-server.mjs`, reverse TCP port 8794 with `adb -s "$SERIAL" reverse tcp:8794 tcp:8794`, and install the demo APK. Remove the forwarding with `adb -s "$SERIAL" reverse --remove tcp:8794` after testing.
 
 The release matrix still needs physical Fire TV Stick, Cube and built-in TV checks, including older supported Fire OS devices, production media profiles, content pause and restoration, remote control, privacy changes, and independent tracker and billing reconciliation. Use an authorized test campaign for that work.

@@ -15,7 +15,6 @@
 <h1>Engage TV · Vega</h1>
 <button id="watch" autofocus>Load ad break</button><output id="status">Ready</output>
 <section><video id="content" playsinline></video><div id="ads"></div></section>
-<script src="https://imasdk.googleapis.com/js/sdkloader/ima3.js" async></script>
 <script type="module">
   import {createTvBreak} from './engage-tv.mjs';
   const button = document.querySelector('button');
@@ -25,8 +24,9 @@
   };
   report('ready');
   const params = new URLSearchParams(location.search);
-  const cases = {pod: 'openrtb/2.6/pod', hls: 'openrtb/2.6/pod?media=hls', direct: 'vast/pod.xml',
+  const cases = {pod: 'openrtb/2.6/pod', back: 'openrtb/2.6/pod?media=long', hls: 'openrtb/2.6/pod?media=hls', direct: 'vast/pod.xml',
     skip: 'openrtb/2.6/rewarded-skippable', empty: 'openrtb/2.6/no-fill', omid: 'openrtb/2.6/omid-pod',
+    verification: 'openrtb/2.6/omid-pod?optional=1',
     malformed: 'openrtb/2.6/malformed', error: 'vast/media-error.xml'};
   const tag = 'https://pubads.g.doubleclick.net/gampad/ads?iu=/21775744923/external/single_ad_samples&sz=640x480&cust_params=sample_ct%3Dredirectlinear&ciu_szs=300x250%2C728x90&gdfp_req=1&output=vast&unviewed_position_start=1&env=vp&correlator=';
   const scenario = params.get('case');
@@ -49,7 +49,6 @@
   }
   button.onclick = () => {
     if (ad?.state === 'ready') {
-      if (!window.google?.ima) { output.textContent = 'Waiting for IMA. Press again to play.'; return; }
       button.textContent = 'Playing ads';
       return ad.display();
     }
@@ -74,7 +73,7 @@
     const deadline = Date.now() + 15000;
     const ready = setInterval(() => {
       if (ad.state === 'ended') return clearInterval(ready);
-      if (ad.state === 'ready' && window.google?.ima) {
+      if (ad.state === 'ready') {
         clearInterval(ready);
         button.click();
       } else if (Date.now() >= deadline) {

@@ -9,7 +9,16 @@ android {
     namespace = "com.engage.ads"
     compileSdk = 35
 
+    buildFeatures { buildConfig = true }
+    buildTypes {
+        getByName("debug") {
+            // Only the local emulator probe may force the Fire TV privacy path.
+            val simulate = providers.gradleProperty("engageSimulateFireTv").orNull == "true"
+            buildConfigField("boolean", "SIMULATE_FIRE_TV", simulate.toString())
+        }
+    }
     defaultConfig {
+        buildConfigField("boolean", "SIMULATE_FIRE_TV", "false")
         minSdk = 24
         consumerProguardFiles("consumer-rules.pro")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

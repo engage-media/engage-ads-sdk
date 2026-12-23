@@ -26,7 +26,6 @@ internal class OpenRtbResponseParser(
     private val diagnostics: DiagnosticListener,
     private val clock: Clock = Clock.systemUTC(),
     private val measurement: OpenMeasurementCoordinator = OpenMeasurementCoordinator.disabled(diagnostics),
-    private val videoOmid: Boolean = true,
 ) {
     fun parse(body: String, expectedRequestId: String, expectedImpId: String, request: AdRequest): AuctionResult {
         if (body.exceedsUtf8Bytes(ResourceLimits.MAX_OPENRTB_RESPONSE_BYTES)) {
@@ -256,7 +255,7 @@ internal class OpenRtbResponseParser(
                 add(6)
                 if (measurement.supports(OpenMeasurementCreativeType.HTML)) add(7)
             }
-            CreativeKind.VAST -> if (videoOmid) setOf(7) else emptySet()
+            CreativeKind.VAST -> setOf(7)
             CreativeKind.NATIVE -> if (native?.assets?.any { it.videoVast != null } == true || measurement.supports(OpenMeasurementCreativeType.NATIVE)) setOf(7) else emptySet()
         }
         val unsupported = required - supported

@@ -42,7 +42,7 @@ class FireTvTest {
         assertEquals(host, context.fireTvPrivacy(host))
     }
 
-    @Test fun fireTvRechecksOptOutForEachLoadAndOmitsUnqualifiedApi() {
+    @Test fun fireTvRechecksOptOutForEachLoadAndAdvertisesImaOmid() {
         shadowOf(context.packageManager).setSystemFeature("amazon.hardware.fire_tv", true)
         Settings.Secure.putString(resolver, "advertising_id", host.advertisingId)
         MockWebServer().use { server ->
@@ -60,21 +60,24 @@ class FireTvTest {
                     assertEquals(3, device.getInt("devicetype"))
                     assertEquals(limit, device.getInt("lmt"))
                     assertEquals(limit == 0, device.has("ifa"))
-                    assertFalse(body.getJSONArray("imp").getJSONObject(0).getJSONObject("video").has("api"))
+                    assertEquals("[7]", body.getJSONArray("imp").getJSONObject(0).getJSONObject("video").getJSONArray("api").toString())
                 }
             } finally { client.destroy() }
         }
     }
 
-    @Test fun rejectsMandatoryOmidWhileAllowingOptionalVerification() {
-        val parser = OpenRtbResponseParser(DiagnosticListener.NONE, videoOmid = false)
+    @Test fun preservesVerificationAndAcceptsOnlySupportedVideoApis() {
+        val parser = OpenRtbResponseParser(DiagnosticListener.NONE)
         val xml = "<VAST><Ad><InLine><AdVerifications/></InLine></Ad></VAST>"
         fun parse(api: String) = parser.parse(
             """{"id":"r","seatbid":[{"bid":[{"id":"b","impid":"i","price":1,"adm":"$xml"$api}]}]}""",
             "r", "i", request)
         assertEquals(xml, (parse("") as AuctionResult.Ready).creative.markup)
         for (api in listOf(",\"api\":7", ",\"apis\":[7]")) {
-            assertEquals(EngageError.Code.UNSUPPORTED_CREATIVE, assertThrows(EngageError::class.java) { parse(api) }.code)
+            assertEquals(xml, (parse(api) as AuctionResult.Ready).creative.markup)
         }
+        assertEquals(EngageError.Code.UNSUPPORTED_CREATIVE, assertThrows(EngageError::class.java) {
+            parse(""","apis":[7,999]""")
+        }.code)
     }
 }

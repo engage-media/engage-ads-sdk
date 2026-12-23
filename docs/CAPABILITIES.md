@@ -29,7 +29,7 @@ Native image/video requests enumerate their assets. Native OM verification uses 
 
 There is no standalone Open Measurement SDK certification claim. IMA's built-in measurement support varies by platform and creative. Custom HTML/native support is not complete until Engage's namespaced runtime is integrated and validated. The backend interface alone does not enable measurement. See [Open Measurement](OPEN_MEASUREMENT.md) for ownership, wire behavior, and qualification gates. A bid explicitly requiring OMID is rejected when its actual rendering path lacks the capability.
 
-Android video outside Fire TV and iOS video advertise IMA OM support. Fire TV on both Fire OS and Vega OS omits OMID and rejects bids requiring it. tvOS preserves VAST verification metadata and exposes friendly-obstruction integration, but conservatively omits OMID request capability pending platform validation. Custom-measured MRAID creatives currently reject two-part expansion with a defined error to avoid measuring the wrong document; unmeasured two-part expansion is unchanged.
+Android video (including Fire OS), iOS video and Vega WebView video advertise IMA OM support. Vega loads HTML5 IMA automatically. tvOS preserves verification metadata, omits OMID and rejects bids that require it. Google lists tvOS as unsupported for IMA OM. Custom-measured MRAID creatives currently reject two-part expansion with a defined error to avoid measuring the wrong document; unmeasured two-part expansion is unchanged.
 
 ## Protocol restrictions
 

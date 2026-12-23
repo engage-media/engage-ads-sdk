@@ -8,6 +8,8 @@ import tempfile
 import time
 import urllib.request
 
+from verify_omid import check_sessions
+
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = 'http://127.0.0.1:8794'
 APP = 'com.engage.example.vegatv.main'
@@ -36,7 +38,8 @@ def run_case(device, scenario, expected, billing, remote=False):
                 time.sleep(0.1)
             raise RuntimeError(f'{scenario} timed out waiting for {names}, saw {sequence}')
 
-        command = ['node', 'vega/demo-server.mjs'] + ([] if remote else [scenario])
+        # The CLI can take longer than a two-second creative to deliver Back.
+        command = ['node', 'vega/demo-server.mjs'] + ([] if remote and scenario != 'back' else [scenario])
         app('terminate')
         with output.open('wb') as log:
             process = subprocess.Popen(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
@@ -55,7 +58,7 @@ def run_case(device, scenario, expected, billing, remote=False):
                         wait(['displayed', 'firstQuartile'])
                         press('BACK')
                 wait(['noFill', 'error', 'dismissed', 'breakCompleted', 'imaUnavailable'], 70)
-                time.sleep(4 if scenario == 'back' else 0.5)
+                time.sleep(4 if scenario in ('back', 'verification', 'omid') else 0.5)
                 with urllib.request.urlopen(ORIGIN + '/_inspect', timeout=3) as response:
                     state = json.load(response)
                 sequence = events()
@@ -67,11 +70,16 @@ def run_case(device, scenario, expected, billing, remote=False):
                     raise RuntimeError(f'{scenario} unexpected lifecycle or notices')
                 if sequence.count('impression') != expected.count('adCompleted') + int(scenario == 'back'):
                     raise RuntimeError(f'{scenario} unexpected IMA impression count')
+                if scenario in ('verification', 'omid'):
+                    measurement = state['measurement']
+                    print('OMID scripts', len(measurement['scriptRequests']), 'events',
+                          [(row['id'], row['event']) for row in measurement['events']], flush=True)
+                    check_sessions(measurement, 2)
                 for auction in state['requests']:
                     body = auction['body']
                     video = body['imp'][0]['video']
                     if (body['device']['devicetype'] != 3 or 'ifa' in body['device'] or
-                            video.get('api') or video.get('skip') != 0 or video['mimes'] != ['video/mp4']):
+                            video.get('api') != [7] or video.get('skip') != 0 or video['mimes'] != ['video/mp4']):
                         raise RuntimeError('Incorrect Vega inventory')
             finally:
                 process.terminate()
@@ -88,7 +96,9 @@ def main():
     run_case(args.device, 'back', ['loaded', 'displayed', 'dismissed'], True, remote=True)
     run_case(args.device, 'direct', pod, False)
     run_case(args.device, 'empty', ['noFill'], False)
-    for scenario in ('malformed', 'omid', 'hls', 'skip'):
+    for scenario in ('omid', 'verification'):
+        run_case(args.device, scenario, pod, True)
+    for scenario in ('malformed', 'hls', 'skip'):
         run_case(args.device, scenario, ['error'], False)
     run_case(args.device, 'error', ['loaded', 'error'], False)
     if args.google:

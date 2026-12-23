@@ -10,7 +10,7 @@ import time
 import urllib.request
 import uuid
 
-from verify_omid import check_sessions
+from verify_omid import check_failed_resource, check_sessions
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -54,7 +54,9 @@ def check(device, bundle, origin, mode, scenario):
                 state = inspect()
                 notices = state['notices']
                 if scenario.startswith('omid-'):
-                    if mode != 'pod':
+                    if scenario == 'omid-failure':
+                        check_failed_resource(state['measurement'])
+                    elif mode != 'pod':
                         check_sessions(state['measurement'], 1)
                     print('OMID', [(x['id'], x['event']) for x in state['measurement']['events']], flush=True)
                 for line in output.read_text(errors='replace').splitlines():
@@ -86,7 +88,7 @@ def check(device, bundle, origin, mode, scenario):
     if mode == 'denied':
         expected = ['ready', 'loaded', 'displayed', 'adCompleted', 'error']
     if scenario.startswith('omid-'):
-        trackers = ['omid-' + t for t in trackers] if mode == 'pod' else ['omid-inline-1']
+        trackers = ['omid-' + t for t in trackers] if mode == 'pod' else [scenario + '-1']
     if mode == 'reject' and any(n['kind'] == 'nurl' for n in notices):
         raise RuntimeError('Rejected pod dispatched a win notice')
     if events != expected or billing != int(mode != 'reject') or completions != trackers:
@@ -117,7 +119,7 @@ def main():
         cases = [('pod', 'pod'), ('pod', 'pod?media=hls'), ('pod', 'omid-pod?optional=1')] if tv else [
             ('reward', 'rewarded'), ('reward', 'rewarded?media=hls'), ('reject', 'pod'),
             ('destroy', 'rewarded'), ('hide', 'rewarded'), ('cancel', 'rewarded'),
-            ('verified', 'rewarded'), ('denied', 'rewarded'), ('reward', 'omid-inline')]
+            ('verified', 'rewarded'), ('denied', 'rewarded'), ('reward', 'omid-inline'), ('reward', 'omid-failure')]
         for mode, scenario in cases:
             check(device, bundle, origin, mode, scenario)
     finally:

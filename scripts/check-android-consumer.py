@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import zipfile
 
 
 def main():
@@ -70,7 +71,14 @@ class Integration(context: Context, measurementBackend: OpenMeasurementBackend? 
 '''.replace('FACADE', facade).replace('FACTORY', factory).replace('CATEGORY', category))
             subprocess.run([str(root / 'scripts/android-gradle.sh'), '-p', str(project), 'assembleDebug', '--refresh-dependencies', '--console=plain'],
                            check=True, env=os.environ.copy())
-            print(f'PASS: fresh {facade} consumer resolved and compiled staged artifacts')
+            # Check the app installed by a publisher with only the facade dependency.
+            # This namespace belongs to the pinned IMA build, not a standalone Engage SDK.
+            [apk] = (project / 'build/outputs/apk/debug').glob('*.apk')
+            with zipfile.ZipFile(apk) as archive:
+                if not any(b'Lcom/google/ads/interactivemedia/omid/library/adsession/' in archive.read(name)
+                           for name in archive.namelist() if name.startswith('classes') and name.endswith('.dex')):
+                    raise RuntimeError(f'IMA OM session classes missing from the {facade} APK')
+            print(f'PASS: fresh {facade} consumer resolved staged artifacts and packaged IMA OM classes')
 
 
 if __name__ == '__main__':

@@ -2,9 +2,11 @@ package com.engage.ads.core
 
 import android.content.Context
 import android.provider.Settings
+import com.engage.ads.BuildConfig
 import com.engage.ads.PrivacySettings
 
-internal fun Context.isFireTv(): Boolean = packageManager.hasSystemFeature("amazon.hardware.fire_tv")
+internal fun Context.isFireTv(): Boolean =
+    BuildConfig.SIMULATE_FIRE_TV || packageManager.hasSystemFeature("amazon.hardware.fire_tv")
 
 // Check on the load worker, before building either kind of ad request. A reset or opt-out
 // must take effect on the next load even when the publisher reuses the same client.

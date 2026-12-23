@@ -37,6 +37,9 @@ test('official verification-client reporter never synthesizes OMID lifecycle eve
   fixture.listeners.impression({ type: 'impression', adSessionId: 'session-1', timestamp: 101, data: { private: true } });
   assert.deepEqual(fixture.posts.map(item => item.body.kind), ['isSupported', 'sessionStart', 'impression']);
   assert.deepEqual(fixture.posts[2].body.detail, { type: 'impression', adSessionId: 'session-1', timestamp: 101 });
+  fixture.observer()({ type: 'sessionFinish', adSessionId: 'session-1', timestamp: 102 });
+  assert.equal(fixture.posts.at(-1).body.kind, 'sessionFinish');
+  assert.equal(fixture.posts.at(-1).options.keepalive, true);
   assert.ok(fixture.posts.every(item => item.options.method === 'POST' && item.options.credentials === 'omit'));
   assert.ok(fixture.posts.every(item => item.options.body.length <= 2048));
 });

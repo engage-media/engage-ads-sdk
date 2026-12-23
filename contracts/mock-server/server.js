@@ -191,6 +191,10 @@ function createMockServer({ serveDemo } = {}) {
         if (!SUCCESS_SCENARIOS.has(effectiveScenario)) return json(response, 404, { error: 'unknown scenario' });
         function videoFixture(file) {
           const xml = read(file).toString('utf8').replaceAll('{{BASE_URL}}', origin);
+          if (url.searchParams.get('media') === 'long') {
+            return xml.replaceAll('<Duration>00:00:02</Duration>', '<Duration>00:00:15</Duration>')
+              .replaceAll('/media/test-card.mp4', '/media/test-card-15s.mp4');
+          }
           if (url.searchParams.get('media') !== 'hls') return xml;
           return xml.replaceAll('delivery="progressive" type="video/mp4"', 'delivery="streaming" type="application/x-mpegURL"')
             .replaceAll('/media/test-card.mp4', '/media/test.m3u8');

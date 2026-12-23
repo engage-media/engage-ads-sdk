@@ -56,6 +56,8 @@ python3 scripts/check-android-emulator.py --serial emulator-5554 --scenario rewa
   --tracker-id omid-inline-1 --require-omid
 ```
 
+To test verifier failure, change the endpoint suffix to `omid-failure`, use `--tracker-id omid-failure-1` and replace `--require-omid` with `--expect-omid-failure`. The failed download must leave the completed watch eligible for one reward and one bill.
+
 ## Client and ad lifecycle
 
 Create one client for an immutable endpoint configuration and update privacy before the next load when host consent changes:

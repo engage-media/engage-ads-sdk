@@ -8,7 +8,7 @@ See [performance and reliability](docs/PERFORMANCE_AND_RELIABILITY.md) for the A
 
 See [mobile rewards and TV video](docs/VIDEO.md) for opt-in, verified rewards, HLS playback and ad breaks.
 
-See [Open Measurement](docs/OPEN_MEASUREMENT.md) for IMA versus custom-renderer session ownership, verification metadata, and the remaining partner-artifact and certification gates.
+Engage includes [Open Measurement](docs/OPEN_MEASUREMENT.md) through IMA for Android and iOS video, including rewarded ads, Android TV and Android-based Fire TV. The Vega adapter loads HTML5 IMA automatically. Publishers do not need a separate OM dependency. See the platform limits for tvOS, Vega and custom display ads.
 
 See [using other mediation SDKs](docs/OTHER_MEDIATION_SDKS.md) for host coordination, dependency checks, and the distinction between side-by-side installation and AdMob/MAX adapters.
 
