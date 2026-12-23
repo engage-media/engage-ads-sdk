@@ -27,12 +27,22 @@ data class AppMetadata(
     }
 }
 
-enum class DeviceCategory { MOBILE, TV }
+/** AUTO detects the hardware when creating the client. MOBILE explicitly selects a phone. */
+enum class DeviceCategory {
+    MOBILE, TV, TABLET, AUTO;
+
+    internal val openRtbType: Int
+        get() = when (this) {
+            TV -> 3
+            TABLET -> 5
+            MOBILE, AUTO -> 4
+        }
+}
 
 data class EngageConfiguration(
     val endpoint: Endpoint,
     val app: AppMetadata,
-    val deviceCategory: DeviceCategory = DeviceCategory.MOBILE,
+    val deviceCategory: DeviceCategory = DeviceCategory.AUTO,
     val requestTimeoutMillis: Long = 5_000,
     val creativeTimeoutMillis: Long = 15_000,
     val diagnostics: DiagnosticListener = DiagnosticListener.NONE,

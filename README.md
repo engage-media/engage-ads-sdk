@@ -2,7 +2,7 @@
 
 Native Android and Apple SDKs and a Vega WebView preview for server-mediated advertising. Your application supplies an OpenRTB 2.6 endpoint or a VAST ad-tag URL. The ad server runs bidding; the SDK requests, renders, and tracks the selected ad.
 
-The current Android and Vega preview is **2.0.0-alpha.1**. See the [release procedure](docs/RELEASE.md) and [validation status](docs/VALIDATION.md).
+The current SDK preview is **2.0.0-alpha.2**. See the [release procedure](docs/RELEASE.md) and [validation status](docs/VALIDATION.md).
 
 See [performance and reliability](docs/PERFORMANCE_AND_RELIABILITY.md) for the Android size budget, measurement commands, input limits, fault containment, and remaining device-validation gates.
 
@@ -42,20 +42,20 @@ Choose one dependency for the app module. Gradle fetches the SDK and its depende
 
 | Target | Gradle dependency |
 | --- | --- |
-| Phones and tablets, including rewarded video | `implementation("com.github.engage-media:engage-ads-mobile:2.0.0-alpha.1")` |
-| Android TV and Amazon Fire OS | `implementation("com.github.engage-media:engage-ads-tv:2.0.0-alpha.1")` |
+| Phones and tablets, including rewarded video | `implementation("com.github.engage-media:engage-ads-mobile:2.0.0-alpha.2")` |
+| Android TV and Amazon Fire OS | `implementation("com.github.engage-media:engage-ads-tv:2.0.0-alpha.2")` |
 
 ### Fire TV on Vega OS
 
 Run this in the [WebView project](vega/README.md) and commit your lockfile.
 
 ```sh
-npm install https://raw.githubusercontent.com/engage-media/engage-ads-sdk/sdk-packages/npm/engage-media-ads-vega-2.0.0-alpha.1.tgz
+npm install https://raw.githubusercontent.com/engage-media/engage-ads-sdk/sdk-packages/npm/engage-media-ads-vega-2.0.0-alpha.2.tgz
 ```
 
 ### Apple
 
-For Apple, add this repository through Xcode's Swift Package Manager and select **EngageAdsMobile** or **EngageAdsTV**. Until an Apple version tag is published, use a reviewed commit or the local package. IMA resolves as a platform-specific package dependency.
+Add `https://github.com/engage-media/engage-ads-sdk.git` through Xcode's Swift Package Manager, choose **Exact Version** `2.0.0-alpha.2` and select **EngageAdsMobile** or **EngageAdsTV**. IMA resolves as a platform-specific package dependency.
 
 ## Configure your endpoint
 

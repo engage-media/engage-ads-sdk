@@ -8,7 +8,7 @@ import com.engage.ads.EngageConfiguration
 object EngageMobile {
     @JvmStatic
     fun create(context: Context, configuration: EngageConfiguration): EngageClient {
-        require(configuration.deviceCategory == DeviceCategory.MOBILE) { "mobile artifact requires DeviceCategory.MOBILE" }
+        require(configuration.deviceCategory != DeviceCategory.TV) { "Use the TV artifact for a TV configuration" }
         return EngageClient(context, configuration)
     }
 }

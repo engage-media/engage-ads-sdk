@@ -31,12 +31,16 @@ android {
     kotlinOptions { jvmTarget = "17" }
 }
 dependencies {
-    implementation("com.github.engage-media:engage-ads-mobile:2.0.0-alpha.1")
+    implementation("com.github.engage-media:engage-ads-mobile:2.0.0-alpha.2")
     // For TV, replace the preceding line with
-    // implementation("com.github.engage-media:engage-ads-tv:2.0.0-alpha.1")
+    // implementation("com.github.engage-media:engage-ads-tv:2.0.0-alpha.2")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }
 ```
+
+## Device reporting
+
+Omit `deviceCategory` for [automatic detection](../contracts/SDK_V2.md#device-type). Use the TV module for TV-only apps. TV clients accept in-stream video only. Existing integrations that set `DeviceCategory.TV` can keep that setting.
 
 ## Build and test the SDK from source
 

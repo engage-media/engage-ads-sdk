@@ -1,4 +1,6 @@
 // The Vega WebView uses the same single-winner contract as the native clients.
+// The Vega adapter runs only on Fire TV, including streaming sticks.
+const deviceType = 3;
 const MiB = 1024 * 1024;
 const encoder = new TextEncoder();
 
@@ -58,7 +60,7 @@ export function buildRequest({app, placementId, width, height, startDelay = 0, m
     }}],
     app: {id: bundle, bundle, name, storeurl: storeUrl, publisher: publisherId ? {id: publisherId} : undefined},
     // OM measurement does not require a device identifier.
-    device: {devicetype: 3, make: 'Amazon', os: 'Vega OS', ua: navigator.userAgent, js: 1, lmt: 1},
+    device: {devicetype: deviceType, make: 'Amazon', os: 'Vega OS', ua: navigator.userAgent, js: 1, lmt: 1},
     regs: {gdpr: bit(gdprApplies), coppa: bit(childDirected), us_privacy: usPrivacy, gpp, gpp_sid: gppSid},
     user: consentString ? {consent: consentString} : undefined
   };
@@ -89,7 +91,11 @@ export async function loadVideo(options, signal) {
   const {endpoint, protocol = 'openrtb26'} = options;
   let ad;
   if (protocol === 'vast') {
-    ad = {markup: await read(endpoint, MiB, signal), expires: Infinity};
+    // Preserve query encoding, ordering and duplicate parameters on signed tags.
+    const tag = new URL(url(endpoint));
+    tag.search = tag.search.replace(/(=[^&]*)/g, value =>
+      value.replace(/\[DEVICETYPE\]|%5[Bb]DEVICETYPE%5[Dd]/g, String(deviceType)));
+    ad = {markup: await read(tag.href, MiB, signal), expires: Infinity};
     if (!ad.markup?.trim()) return null;
   } else if (protocol === 'openrtb26') {
     const request = buildRequest(options);

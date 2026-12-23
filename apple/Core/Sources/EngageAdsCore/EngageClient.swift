@@ -380,7 +380,7 @@ public final class EngageClient: @unchecked Sendable {
         if let os { values["DEVICEOS"] = osv.map { "\(os) \($0)" } ?? os }
         if let value = configuration?.device.make { values["DEVICEMAKE"] = value }
         if let value = configuration?.device.model { values["DEVICEMODEL"] = value }
-        if let configuration { values["DEVICETYPE"] = configuration.deviceCategory == .tv ? "3" : "4" }
+        if let configuration { values["DEVICETYPE"] = String(configuration.openRTBDeviceType) }
         let supported = Set(["CACHEBUSTING", "CACHEBUSTER", "TIMESTAMP", "GDPR", "GDPR_CONSENT", "US_PRIVACY",
                              "GPP_STRING", "GPP_SID", "IFA", "LIMITADTRACKING", "APPBUNDLE", "APPNAME", "STOREURL",
                              "DEVICEUA", "DEVICEOS", "DEVICEMAKE", "DEVICEMODEL", "DEVICETYPE"])

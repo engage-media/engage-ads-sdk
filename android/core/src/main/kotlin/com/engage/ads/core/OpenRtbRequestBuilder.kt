@@ -157,7 +157,7 @@ internal class OpenRtbRequestBuilder(
         .put("osv", Build.VERSION.RELEASE)
         .put("model", Build.MODEL)
         .put("make", Build.MANUFACTURER)
-        .put("devicetype", if (category == DeviceCategory.TV) 3 else 4)
+        .put("devicetype", category.openRtbType)
         .put("js", 1)
         .apply {
             privacy.limitAdTracking?.let { put("lmt", if (it) 1 else 0) }

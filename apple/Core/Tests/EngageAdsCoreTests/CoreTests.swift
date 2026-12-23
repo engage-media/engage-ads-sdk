@@ -641,6 +641,24 @@ private func makeSuccessResponse(for request: HTTPRequest, billingURL: String? =
         #expect(items.first(where: { $0.name == "existing" })?.value == "a b"); #expect(items.first(where: { $0.name == "cust params" })?.value == "x&y")
     }
 
+    @Test func deviceTypeMatchesAcrossAuctionAndDirectTag() throws {
+        let url = URL(string: "https://ads.test/video")!
+        let cases: [(DeviceCategory, MobileDeviceType, Int)] = [
+            (.mobile, .phone, 4), (.mobile, .tablet, 5), (.tv, .tablet, 3)
+        ]
+        for (category, mobileType, expected) in cases {
+            let config = EngageConfiguration(endpoint: .openRTB26(url: url), app: AppMetadata(bundle: "com.test"),
+                deviceCategory: category, mobileDeviceType: mobileType)
+            let request = AdRequest(placementID: "p", format: category == .tv ? .instream : .rewarded)
+            let auction = try OpenRTBRequestBuilder.build(configuration: config, privacy: Privacy(), request: request)
+            let body = try #require(JSONSerialization.jsonObject(with: auction.body) as? [String: Any])
+            let device = try #require(body["device"] as? [String: Any])
+            #expect(device["devicetype"] as? Int == expected)
+            let tag = try EngageClient.vastURL(url, parameters: ["type": "[DEVICETYPE]"], configuration: config, privacy: Privacy())
+            #expect(tag.query == "type=\(expected)")
+        }
+    }
+
     @Test func vastMacrosRespectPrivacyAndDirectFetchUsesRequestTimeout() async throws {
         let config = EngageConfiguration(endpoint: .vastTag(url: URL(string: "https://ads.test/tag")!),
             app: AppMetadata(bundle: "com.test", name: "Test App"), deviceCategory: .mobile,

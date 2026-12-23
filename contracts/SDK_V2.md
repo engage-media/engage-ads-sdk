@@ -4,11 +4,24 @@ This is the shared implementation boundary. Kotlin and Swift expose idiomatic eq
 
 ## Public model
 
-`EngageClient(configuration)` owns transport, privacy snapshots, and diagnostics. `Endpoint` is explicitly OpenRTB26(url, headers) or VastTag(url, parameters). Configuration includes app metadata (bundle, name, store URL, publisher ID), device category (mobile/tv), request timeout 5s and creative timeout 15s. Endpoint changes require a new client. Privacy is updateable; requests snapshot it. No automatic identity generation, location lookup, retry, endpoint substitution, or auction on device.
+`EngageClient(configuration)` owns transport, privacy snapshots, and diagnostics. `Endpoint` is explicitly OpenRTB26(url, headers) or VastTag(url, parameters). Configuration includes app metadata (bundle, name, store URL, publisher ID), device category, request timeout 5s and creative timeout 15s. Endpoint changes require a new client. Privacy is updateable; requests snapshot it. No automatic identity generation, location lookup, retry, endpoint substitution, or auction on device.
 
 `AdRequest` includes placementId, format (banner/interstitial/rewarded/native/instream), size, content metadata, video constraints, and JSON ext. Native requests use Native Ads 1.2 assets. Native-video capability is requested explicitly. TV accepts instream only. Direct VAST accepts instream, rewarded, and video interstitial, not banner/native. Ext cannot overwrite standard fields.
 
 States: idle, loading, ready, displaying, finished, failed, destroyed. Only idle can load; loaded ad objects are single-use. Destroy cancels work, invalidates callback generations, frees resources, and resumes content if paused. Events distinguish loaded, displayed, adCompleted, breakCompleted, dismissed, noFill, rewardEarned, clicked, error. Public UI events are delivered on the main thread. Reward only once following successful complete of the sole rewarded creative, never skip/error/dismissal. Multi-ad responses are rejected for rewarded placements. A rewarded request cannot include a pod duration or ask for multiple ads. For optional publisher verification, reserve imp.ext.engage_reward_id for a fresh opaque ID of 16–128 ASCII letters, digits, underscores or hyphens. The publisher must authenticate the server claim. Only approval permits the SDK reward event. See [the integration contract](../docs/VIDEO.md).
+
+### Device type
+
+The SDK chooses the type once per client. OpenRTB `device.devicetype` and the direct VAST query macro `[DEVICETYPE]` use the same [AdCOM codes](https://github.com/InteractiveAdvertisingBureau/AdCOM/blob/main/AdCOM%20v1.0%20FINAL.md#list_devicetypes). A placement ID does not select a device type.
+
+| Device | Code |
+| --- | --- |
+| Phone | 4 |
+| Tablet or iPad | 5 |
+| Android TV, Fire TV including streaming sticks, Vega or tvOS | 3 |
+
+- Android defaults to `DeviceCategory.AUTO`. The client checks the [Fire TV feature](https://developer.amazon.com/docs/device-specs/identify-fire-tv-devices), TV UI mode and [TV or Leanback features](https://developer.android.com/reference/android/content/pm/PackageManager#FEATURE_LEANBACK) before considering display size. A smallest width of at least 600 dp counts as a tablet. Smaller or unknown sizes default to phone. This is a heuristic for foldables and unusual displays. Use `DeviceCategory.MOBILE` for a known phone, `TABLET` for a tablet or `TV` for a TV. Read the resolved value from `client.configuration.deviceCategory`. The TV-only factory treats AUTO as TV even when a box omits feature flags. Fire TV tracking checks apply independently of the reporting override.
+- On iOS, use `EngageConfiguration.mobile` for automatic [iPhone and iPad detection](https://developer.apple.com/documentation/uikit/uidevice/userinterfaceidiom). Pass `mobileDeviceType: .phone` or `.tablet` only for an override. The Foundation-only initializer defaults to phone for mobile clients. `EngageConfiguration.television` and the Vega TV adapter always report connected TV.
 
 ## OpenRTB
 
@@ -44,4 +57,4 @@ Defensive resource limits are part of the supported profile: SDK response/OpenRT
 
 Android agent: `android/**` only. Apple agent: `apple/**` and root `Package.swift` only. Shared agent: `shared/**`, `contracts/fixtures/**`, `contracts/mock-server/**` only; do not edit this document. Root: all other files, packaging integration, cross-platform verification and final review. Ask root before changing the shared contract. Work is additive; do not modify v1 or commit.
 
-New Android artifacts: com.github.engage-media:engage-ads-mobile and engage-ads-tv, version 2.0.0-alpha.1. Apple products: EngageAdsMobile, EngageAdsTV, version 2.0.0-alpha.1. Root Swift package has conditional IMA dependencies and independently testable Foundation-only core. Android minSdk24, compileSdk35+, JDK17, IMA3.40.0. iOS/tvOS15+, IMA iOS3.34.1/tvOS4.18.1. Keep testable logic separate from UI frameworks.
+New Android artifacts: com.github.engage-media:engage-ads-mobile and engage-ads-tv, version 2.0.0-alpha.2. Apple products: EngageAdsMobile, EngageAdsTV, version 2.0.0-alpha.2. Root Swift package has conditional IMA dependencies and independently testable Foundation-only core. Android minSdk24, compileSdk35+, JDK17, IMA3.40.0. iOS/tvOS15+, IMA iOS3.34.1/tvOS4.18.1. Keep testable logic separate from UI frameworks.

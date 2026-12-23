@@ -4,12 +4,12 @@ Android and Vega ship together under `sdk-v<version>`. Swift Package Manager use
 
 ## Release Android and Vega
 
-1. Update `android/build.gradle.kts` and `vega/package.json` to the same version. Update the public install examples, including the fixture tag in the Fire TV guide. Use a stable version or a numbered preview such as `2.0.0-alpha.2`.
+1. Update `android/build.gradle.kts` and `vega/package.json` to the same version. Update the public install examples, including the fixture tag in the Fire TV guide. Use a stable version or a numbered preview such as `2.0.0-alpha.3`.
 2. Complete verification below and merge the reviewed change into `main`. A merge alone leaves published packages unchanged.
 3. Tag the reviewed commit on `main` and push the tag. For example, for the next alpha, run the following from the reviewed commit.
 
 ```sh
-version=2.0.0-alpha.2
+version=2.0.0-alpha.3
 git tag -a "sdk-v$version" -m "Engage Android and Vega $version"
 git push origin "sdk-v$version"
 ```

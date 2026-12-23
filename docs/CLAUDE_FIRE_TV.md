@@ -23,7 +23,7 @@ results, any unverified behavior and how to disable the integration. Do not publ
 ## Before editing
 
 - Match the app to its Amazon listing. Keep IDs as strings, including any leading zeros. Use the supplied endpoint verbatim. The SDK sends the placement as `imp[0].tagid` and the publisher as `app.publisher.id`. It does not add routing parameters to the URL.
-- Use one in-stream opportunity per scheduled break. Set start delay to `0` for pre-roll, `-1` for mid-roll or `-2` for post-roll. Leave rewarded flows alone.
+- Both Fire TV adapters report Connected TV (`device.devicetype = 3`) automatically. Use one in-stream opportunity per scheduled break. Set start delay to `0` for pre-roll, `-1` for mid-roll or `-2` for post-roll. Leave rewarded flows alone.
 - Apply the app's current privacy choices before loading. Leave advertising IDs unset. Do not log consent, identifiers, full request bodies or ad URLs. IMA handles OM verification and VAST tracking. Engage handles auction notices. Do not duplicate any of them.
 
 ## Fire OS on Android
@@ -51,7 +51,7 @@ android {
     kotlinOptions { jvmTarget = "17" }
 }
 dependencies {
-    implementation("com.github.engage-media:engage-ads-tv:2.0.0-alpha.1")
+    implementation("com.github.engage-media:engage-ads-tv:2.0.0-alpha.2")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }
 ```
@@ -68,8 +68,7 @@ fun createTvClient(slot: ViewGroup, url: String, asin: String, title: String,
                    listing: String, publisher: String): EngageClient =
     EngageTv.create(slot.context, EngageConfiguration(
         endpoint = Endpoint.OpenRTB26(url),
-        app = AppMetadata(asin, title, storeUrl = listing, publisherId = publisher),
-        deviceCategory = DeviceCategory.TV
+        app = AppMetadata(asin, title, storeUrl = listing, publisherId = publisher)
     ))
 
 fun prepareBreak(client: EngageClient, slot: ViewGroup, controller: ContentController,
@@ -103,7 +102,7 @@ Implement `ContentController.pauseContent()` and `resumeContent()` against the e
 Use the [Vega guide](../vega/README.md). Run this in the WebView project and commit the updated dependency and lock files.
 
 ```sh
-npm install https://raw.githubusercontent.com/engage-media/engage-ads-sdk/sdk-packages/npm/engage-media-ads-vega-2.0.0-alpha.1.tgz
+npm install https://raw.githubusercontent.com/engage-media/engage-ads-sdk/sdk-packages/npm/engage-media-ads-vega-2.0.0-alpha.2.tgz
 ```
 
 Import `createTvBreak` from `@engage-media/ads-vega`. Both the content video and overlay must be in this WebView. A separate native surface requires player coordination.
@@ -129,8 +128,8 @@ For local playback tests, use Node 22 and a simulator or dedicated test device. 
 
 ```sh
 cd "$(mktemp -d)" || exit 1
-curl -fsSL https://codeload.github.com/engage-media/engage-ads-sdk/tar.gz/refs/tags/sdk-v2.0.0-alpha.1 |
-  tar -xz --strip-components=1 engage-ads-sdk-sdk-v2.0.0-alpha.1/contracts engage-ads-sdk-sdk-v2.0.0-alpha.1/vega
+curl -fsSL https://codeload.github.com/engage-media/engage-ads-sdk/tar.gz/refs/tags/sdk-v2.0.0-alpha.2 |
+  tar -xz --strip-components=1 engage-ads-sdk-sdk-v2.0.0-alpha.2/contracts engage-ads-sdk-sdk-v2.0.0-alpha.2/vega
 ```
 
 Run the server from this directory.

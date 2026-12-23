@@ -10,13 +10,12 @@ Choose the integration by [device operating system](https://developer.amazon.com
 
 ## Android-based Fire TV
 
-Use the [Android installation instructions](../android/README.md). Add the public Engage Maven repository alongside `google()` and `mavenCentral()`. Install `com.github.engage-media:engage-ads-tv:2.0.0-alpha.1` and enable core library desugaring. Supply the correct Amazon store identifier and listing URL agreed with your ad server. The SDK does not infer the store identifier from the Android package name.
+Use the [Android installation instructions](../android/README.md). Add the public Engage Maven repository alongside `google()` and `mavenCentral()`. Install `com.github.engage-media:engage-ads-tv:2.0.0-alpha.2` and enable core library desugaring. Supply the correct Amazon store identifier and listing URL agreed with your ad server. The SDK does not infer the store identifier from the Android package name.
 
 ```kotlin
 val client = EngageTv.create(context, EngageConfiguration(
     endpoint = Endpoint.OpenRTB26(auctionUrl),
-    app = AppMetadata(storeId, appName, storeUrl),
-    deviceCategory = DeviceCategory.TV
+    app = AppMetadata(storeId, appName, storeUrl)
 ))
 client.updatePrivacy(publisherPrivacy)
 ```

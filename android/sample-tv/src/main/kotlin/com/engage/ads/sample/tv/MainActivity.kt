@@ -26,7 +26,6 @@ class MainActivity : Activity() {
         client = EngageTv.create(this, EngageConfiguration(
             endpoint = sampleEndpoint(BuildConfig.ENGAGE_POD_PROTOCOL, BuildConfig.ENGAGE_POD_ENDPOINT),
             app = AppMetadata(packageName, "Engage TV Sample"),
-            deviceCategory = DeviceCategory.TV,
         ))
         status = TextView(this).apply { text = "Press Load ad pod"; gravity = Gravity.CENTER }
         slot = FrameLayout(this).apply { setBackgroundColor(0xff202020.toInt()) }

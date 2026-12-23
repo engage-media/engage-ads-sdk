@@ -76,7 +76,7 @@ enum OpenRTBRequestBuilder {
             if !value.isEmpty { app["content"] = value }
         }
 
-        var device: [String: Any] = ["devicetype": configuration.deviceCategory == .tv ? 3 : 4, "js": 1]
+        var device: [String: Any] = ["devicetype": configuration.openRTBDeviceType, "js": 1]
         if let os = configuration.device.operatingSystem { device["os"] = os }
         if let osv = configuration.device.operatingSystemVersion { device["osv"] = osv }
         if let ua = configuration.device.userAgent { device["ua"] = ua }
