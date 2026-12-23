@@ -8,7 +8,10 @@ import com.engage.ads.EngageConfiguration
 object EngageTv {
     @JvmStatic
     fun create(context: Context, configuration: EngageConfiguration): EngageClient {
-        require(configuration.deviceCategory == DeviceCategory.TV) { "TV artifact requires DeviceCategory.TV" }
-        return EngageClient(context, configuration)
+        // TV-only integrations also run on boxes that omit the usual TV system features.
+        require(configuration.deviceCategory == DeviceCategory.AUTO || configuration.deviceCategory == DeviceCategory.TV) {
+            "TV artifact requires AUTO or TV"
+        }
+        return EngageClient(context, configuration.copy(deviceCategory = DeviceCategory.TV))
     }
 }

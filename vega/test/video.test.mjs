@@ -29,6 +29,17 @@ test('anonymous CTV request with pod limits and consent, MP4 only', () => {
   assert.throws(() => buildRequest({...options, maxAds: 0}));
 });
 
+test('direct tags use the same TV code and preserve other query values', async t => {
+  let received;
+  t.mock.method(globalThis, 'fetch', async target => {
+    received = target;
+    return new Response(null, {status: 204});
+  });
+  const endpoint = 'https://ads.example/video?type=[DEVICETYPE]&type=%5BDEVICETYPE%5D&signature=a%20b%2Bc';
+  await loadVideo({endpoint, protocol: 'vast'}, new AbortController().signal);
+  assert.equal(received, 'https://ads.example/video?type=3&type=3&signature=a%20b%2Bc');
+});
+
 test('invalid auctions fail before win and billing notices', () => {
   assert.equal(winner(response(), request), null);
   for (const apis of [{}, {api: 7}, {apis: [7]}, {api: 7, apis: [7]}]) {

@@ -57,7 +57,6 @@ dependencies {
             (project / 'gradle.properties').write_text('android.useAndroidX=true\norg.gradle.jvmargs=-Xmx2g\n')
             (project / 'src/main/AndroidManifest.xml').write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application /></manifest>')
             factory = 'EngageMobile' if facade == 'mobile' else 'EngageTv'
-            category = 'MOBILE' if facade == 'mobile' else 'TV'
             (source / 'Integration.kt').write_text('''package example.consumer
 import android.content.Context
 import com.engage.ads.*
@@ -66,12 +65,11 @@ class Integration(context: Context, measurementBackend: OpenMeasurementBackend? 
     val client: EngageClient = FACTORY.create(context, EngageConfiguration(
         endpoint = Endpoint.OpenRTB26(BuildConfig.ADS_ENDPOINT),
         app = AppMetadata("example.consumer", "Consumer"),
-        deviceCategory = DeviceCategory.CATEGORY,
         measurementBackend = measurementBackend,
     ))
     fun close() = client.destroy()
 }
-'''.replace('FACADE', facade).replace('FACTORY', factory).replace('CATEGORY', category))
+'''.replace('FACADE', facade).replace('FACTORY', factory))
             subprocess.run([str(root / 'scripts/android-gradle.sh'), '-p', str(project), 'assembleDebug', '--refresh-dependencies', '--console=plain'],
                            check=True, env=os.environ.copy())
             # Check the app installed by a publisher with only the facade dependency.

@@ -26,11 +26,15 @@ class EngageClient(
     configuration: EngageConfiguration,
 ) {
     private val context = context.applicationContext
-    val configuration: EngageConfiguration = configuration.deepCopy()
+    // An explicit reporting override must never disable Fire TV's tracking checks.
+    private val fireTv = this.context.isFireTv()
+    val configuration: EngageConfiguration = configuration.deepCopy(
+        if (configuration.deviceCategory == DeviceCategory.AUTO) this.context.detectDeviceCategory(fireTv)
+        else configuration.deviceCategory
+    )
     private val measurement = OpenMeasurementCoordinator.snapshot(this.configuration.measurementBackend, this.configuration.diagnostics)
     private val privacy = AtomicReference(PrivacySettings())
     private val transport = HttpTransport(this.configuration.requestTimeoutMillis, this.configuration.diagnostics)
-    private val fireTv = this.configuration.deviceCategory == DeviceCategory.TV && this.context.isFireTv()
     private val requestBuilder = OpenRtbRequestBuilder(this.configuration, System.getProperty("http.agent").orEmpty(), measurement)
     private val responseParser = OpenRtbResponseParser(this.configuration.diagnostics, measurement = measurement)
     private val vastUrlBuilder = VastUrlBuilder()
@@ -465,7 +469,8 @@ class EngageAd internal constructor(
 private fun Throwable.asEngageError(): EngageError = this as? EngageError
     ?: EngageError(EngageError.Code.RENDER, message ?: "ad operation failed", this)
 
-private fun EngageConfiguration.deepCopy() = copy(
+private fun EngageConfiguration.deepCopy(category: DeviceCategory) = copy(
+    deviceCategory = category,
     endpoint = when (val value = endpoint) {
         is Endpoint.OpenRTB26 -> value.copy(headers = value.headers.toMap())
         is Endpoint.VastTag -> value.copy(parameters = value.parameters.toMap())

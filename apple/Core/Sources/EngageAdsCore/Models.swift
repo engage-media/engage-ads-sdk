@@ -28,6 +28,8 @@ public enum JSONValue: Codable, Hashable, Sendable {
 
 public enum DeviceCategory: String, Codable, Sendable { case mobile, tv }
 
+public enum MobileDeviceType: Int, Sendable { case phone = 4, tablet = 5 }
+
 public struct DeviceMetadata: Sendable, Equatable {
     public var operatingSystem: String?
     public var operatingSystemVersion: String?
@@ -87,6 +89,7 @@ public struct EngageConfiguration: Sendable {
     public let endpoint: Endpoint
     public let app: AppMetadata
     public let deviceCategory: DeviceCategory
+    public let openRTBDeviceType: Int
     public let device: DeviceMetadata
     public let requestTimeout: TimeInterval
     public let creativeTimeout: TimeInterval
@@ -96,7 +99,9 @@ public struct EngageConfiguration: Sendable {
 
     public init(endpoint: Endpoint, app: AppMetadata, deviceCategory: DeviceCategory, device: DeviceMetadata = DeviceMetadata(),
                 requestTimeout: TimeInterval = 5, creativeTimeout: TimeInterval = 15,
-                diagnostics: Diagnostics = .disabled, measurementBackend: (any MeasurementBackend)? = nil) {
+                diagnostics: Diagnostics = .disabled, measurementBackend: (any MeasurementBackend)? = nil,
+                mobileDeviceType: MobileDeviceType = .phone) {
+        self.openRTBDeviceType = deviceCategory == .tv ? 3 : mobileDeviceType.rawValue
         self.endpoint = endpoint; self.app = app; self.deviceCategory = deviceCategory; self.device = device
         // This initializer is intentionally nonthrowing. Invalid host configuration must not
         // trap the process or overflow renderer nanosecond conversions, so use documented defaults.

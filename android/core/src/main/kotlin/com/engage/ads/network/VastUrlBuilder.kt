@@ -4,7 +4,6 @@ import android.net.Uri
 import com.engage.ads.Endpoint
 import com.engage.ads.PrivacySettings
 import com.engage.ads.EngageConfiguration
-import com.engage.ads.DeviceCategory
 import android.os.Build
 import java.time.Clock
 import java.time.format.DateTimeFormatter
@@ -32,7 +31,7 @@ internal class VastUrlBuilder(private val clock: Clock = Clock.systemUTC()) {
             "[DEVICEOS]" to configuration?.let { "Android ${Build.VERSION.RELEASE}" },
             "[DEVICEMAKE]" to configuration?.let { Build.MANUFACTURER },
             "[DEVICEMODEL]" to configuration?.let { Build.MODEL },
-            "[DEVICETYPE]" to configuration?.let { if (it.deviceCategory == DeviceCategory.TV) "3" else "4" },
+            "[DEVICETYPE]" to configuration?.deviceCategory?.openRtbType?.toString(),
         )
         fun expand(value: String): String? {
             val macros = MACRO.findAll(value).map { it.value }.toList()

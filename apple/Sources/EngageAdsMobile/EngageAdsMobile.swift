@@ -18,13 +18,15 @@ public extension EngageConfiguration {
     static func mobile(endpoint: Endpoint, app: AppMetadata, privacyDevice: DeviceMetadata? = nil,
                        requestTimeout: TimeInterval = 5, creativeTimeout: TimeInterval = 15,
                        diagnostics: Diagnostics = .disabled,
-                       measurementBackend: (any EngageAppleMeasurementBackend)? = nil) -> EngageConfiguration {
+                       measurementBackend: (any EngageAppleMeasurementBackend)? = nil,
+                       mobileDeviceType: MobileDeviceType? = nil) -> EngageConfiguration {
+        let type = mobileDeviceType ?? (UIDevice.current.userInterfaceIdiom == .pad ? .tablet : .phone)
         let detected = DeviceMetadata(operatingSystem: "iOS", operatingSystemVersion: UIDevice.current.systemVersion,
                                       make: "Apple", model: UIDevice.current.model)
         return EngageConfiguration(endpoint: endpoint, app: app, deviceCategory: .mobile,
                                    device: privacyDevice ?? detected, requestTimeout: requestTimeout,
                                    creativeTimeout: creativeTimeout, diagnostics: diagnostics,
-                                   measurementBackend: measurementBackend)
+                                   measurementBackend: measurementBackend, mobileDeviceType: type)
     }
 }
 

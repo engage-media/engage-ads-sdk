@@ -48,7 +48,7 @@ class FireTvTest {
         MockWebServer().use { server ->
             server.start()
             val client = EngageClient(context, EngageConfiguration(Endpoint.OpenRTB26(server.url("/auction").toString()),
-                AppMetadata("com.example.tv", "TV"), DeviceCategory.TV))
+                AppMetadata("com.example.tv", "TV")))
             try {
                 client.updatePrivacy(host)
                 for (limit in listOf(0, 1)) {
@@ -62,6 +62,26 @@ class FireTvTest {
                     assertEquals(limit == 0, device.has("ifa"))
                     assertEquals("[7]", body.getJSONArray("imp").getJSONObject(0).getJSONObject("video").getJSONArray("api").toString())
                 }
+            } finally { client.destroy() }
+        }
+    }
+
+    @Test fun categoryOverrideDoesNotDisableFireTvPrivacy() {
+        shadowOf(context.packageManager).setSystemFeature("amazon.hardware.fire_tv", true)
+        Settings.Secure.putInt(resolver, "limit_ad_tracking", 1)
+        MockWebServer().use { server ->
+            server.start()
+            val client = EngageClient(context, EngageConfiguration(Endpoint.OpenRTB26(server.url("/auction").toString()),
+                AppMetadata("com.example.tv", "TV"), DeviceCategory.MOBILE))
+            try {
+                client.updatePrivacy(host)
+                server.enqueue(MockResponse().setResponseCode(204))
+                client.createInStreamAd(request) {}.load()
+                val body = JSONObject(requireNotNull(server.takeRequest(5, TimeUnit.SECONDS)).body.readUtf8())
+                val device = body.getJSONObject("device")
+                assertEquals(4, device.getInt("devicetype"))
+                assertEquals(1, device.getInt("lmt"))
+                assertFalse(device.has("ifa"))
             } finally { client.destroy() }
         }
     }
