@@ -2,7 +2,7 @@
 
 Native Android and Apple SDKs and a Vega WebView preview for server-mediated advertising. Your application supplies an OpenRTB 2.6 endpoint or a VAST ad-tag URL. The ad server runs bidding; the SDK requests, renders, and tracks the selected ad.
 
-This tree contains the v2 implementation and release tooling. The initial version is **2.0.0-alpha.1**. Packages are not published merely by building this repository; see [release checks](docs/RELEASE.md) and [validation status](docs/VALIDATION.md).
+The current Android and Vega preview is **2.0.0-alpha.1**. See the [release procedure](docs/RELEASE.md) and [validation status](docs/VALIDATION.md).
 
 See [performance and reliability](docs/PERFORMANCE_AND_RELIABILITY.md) for the Android size budget, measurement commands, input limits, fault containment, and remaining device-validation gates.
 
@@ -27,17 +27,33 @@ Mobile rich media uses a shared MRAID 3 bridge with native platform containers. 
 
 For a guided integration, use the [Claude Code instructions for Fire TV](docs/CLAUDE_FIRE_TV.md) with your private placement settings.
 
-After the Android release is published, use Maven Central and add **one** facade dependency:
+### Android mobile, Android TV and Fire OS
+
+Follow the [Gradle setup](android/README.md#install-with-gradle) to enable desugaring and add this repository inside `dependencyResolutionManagement.repositories` in `settings.gradle.kts`.
 
 ```kotlin
-repositories { google(); mavenCentral() }
-dependencies {
-    implementation("com.github.engage-media:engage-ads-mobile:2.0.0-alpha.1")
-    // TV apps use engage-ads-tv instead.
+maven {
+    url = uri("https://raw.githubusercontent.com/engage-media/engage-ads-sdk/sdk-packages/maven")
+    content { includeGroup("com.github.engage-media") }
 }
 ```
 
-Android applications must enable core-library desugaring for IMA; the sample apps show the complete Gradle setup. For unpublished builds, publish to the local staging repository and use its Maven URL. `scripts/check-android-consumer.py` verifies both facades from that repository without project dependencies.
+Choose one dependency for the app module. Gradle fetches the SDK and its dependencies without a GitHub account.
+
+| Target | Gradle dependency |
+| --- | --- |
+| Phones and tablets, including rewarded video | `implementation("com.github.engage-media:engage-ads-mobile:2.0.0-alpha.1")` |
+| Android TV and Amazon Fire OS | `implementation("com.github.engage-media:engage-ads-tv:2.0.0-alpha.1")` |
+
+### Fire TV on Vega OS
+
+Run this in the [WebView project](vega/README.md) and commit your lockfile.
+
+```sh
+npm install https://raw.githubusercontent.com/engage-media/engage-ads-sdk/sdk-packages/npm/engage-media-ads-vega-2.0.0-alpha.1.tgz
+```
+
+### Apple
 
 For Apple, add this repository through Xcode's Swift Package Manager and select **EngageAdsMobile** or **EngageAdsTV**. Until an Apple version tag is published, use a reviewed commit or the local package. IMA resolves as a platform-specific package dependency.
 
@@ -82,4 +98,4 @@ For local deterministic ad responses, run the [mock server](contracts/mock-serve
 - `contracts/`: wire contract, deterministic fixtures, and mock server.
 - `scripts/`: build helpers, resource synchronization, consumer checks, and signed release bundles.
 
-Android tags use `android-v<version>`; Apple tags use `<version>`. Releases are independent. The old root Gradle project is preserved for v1 history; **use the v2 Android helper rather than root `./gradlew` for new work**. Existing applications should follow [the v2 migration guide](docs/MIGRATION_V2.md); the [v1 README](docs/V1.md) remains available.
+Android and Vega publish together on `sdk-v<version>` tags. Apple uses independent `<version>` tags. For v2 Android builds, run `scripts/android-gradle.sh`. The root Gradle project is preserved for v1 history. See the [v2 migration guide](docs/MIGRATION_V2.md) and [v1 README](docs/V1.md).

@@ -67,7 +67,13 @@ swift package resolve
 bash apple/Examples/generate.sh
 ```
 
-The Android consumer check generates two temporary, standalone applications that depend only on the staged Maven artifacts and initialize a client using `BuildConfig.ADS_ENDPOINT`. The Swift consumer is a separate Foundation executable that uses a live local HTTP fixture server. It checks protocol headers, privacy fields, no-fill and malformed responses, native video assets, `nurl` markup, and display-time billing. It does not exercise UIKit or IMA.
+The Android consumer check generates two temporary, standalone applications that resolve the Maven artifacts and initialize a client using `BuildConfig.ADS_ENDPOINT`. Each APK is checked for IMA Open Measurement session classes. The default checks local staging. To test a release from the public repository, run the following.
+
+```sh
+python3 scripts/check-android-consumer.py --repository https://raw.githubusercontent.com/engage-media/engage-ads-sdk/sdk-packages/maven --version 2.0.0-alpha.1
+```
+
+The Swift consumer is a separate Foundation executable that uses a live local HTTP fixture server. It checks protocol headers, privacy fields, no-fill and malformed responses, native video assets, `nurl` markup, and display-time billing. It does not exercise UIKit or IMA.
 
 The GitHub Actions workflow adds full-Xcode compilation of both native Apple products and generated sample applications. Configuration of that workflow is not evidence that it has run successfully. Syntax parsing on a Command Line Tools host cannot validate UIKit or IMA types.
 

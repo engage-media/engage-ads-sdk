@@ -31,7 +31,13 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
 
-    testOptions { unitTests.isIncludeAndroidResources = true }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            // Use the same Maven Central endpoint as Gradle for Robolectric's Android runtimes.
+            it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+        }
+    }
     publishing { singleVariant("release") { withSourcesJar(); withJavadocJar() } }
 }
 

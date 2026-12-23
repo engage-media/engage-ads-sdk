@@ -15,7 +15,7 @@ control and leave production scheduling unchanged.
 
 Keep the change behind a switch that defaults off. Use the local fixture in debug,
 and configure the supplied HTTPS URL for the live environment. Never send a test
-request to live inventory. Do not commit the private sheet, vendor kit or credentials.
+request to live inventory. Do not commit the private sheet or credentials.
 Build the affected target and run the checks below. Report changed files, commands,
 results, any unverified behavior and how to disable the integration. Do not publish.
 ```
@@ -28,14 +28,12 @@ results, any unverified behavior and how to disable the integration. Do not publ
 
 ## Fire OS on Android
 
-Use the kit’s **extracted Maven directory** containing `com/github/engage-media/`. Without a kit, check out the supplied SDK revision and run `scripts/android-gradle.sh publishAllPublicationsToStagingRepository` from the SDK root. Use the resulting `android/build/staging-repository` as the Maven directory. The v2 preview uses a staged repository. The older JitPack release has a different API.
-
-Set `ENGAGE_MAVEN_DIR` to the absolute directory in the build environment, including CI and the IDE process. For the extracted kit, run `export ENGAGE_MAVEN_DIR="$PWD/maven"` from the kit root before starting Claude or Gradle from that shell. Merge these entries into the existing Gradle configuration. The example uses Kotlin DSL, JDK 17, compile SDK 35 and a minimum of API 24. Keep higher app requirements. Fire OS 5 is unsupported.
+Use the public Engage Maven repository. No SDK checkout, local files or login are required. Merge these entries into the existing Gradle configuration. The example uses Kotlin DSL, JDK 17, compile SDK 35 and a minimum of API 24. Keep higher app requirements. Fire OS 5 is unsupported.
 
 ```kotlin
 // settings.gradle.kts, inside dependencyResolutionManagement.repositories
 maven {
-    url = uri(providers.environmentVariable("ENGAGE_MAVEN_DIR").get())
+    url = uri("https://raw.githubusercontent.com/engage-media/engage-ads-sdk/sdk-packages/maven")
     content { includeGroup("com.github.engage-media") }
 }
 google()
@@ -102,7 +100,13 @@ Implement `ContentController.pauseContent()` and `resumeContent()` against the e
 
 ## Vega OS WebView
 
-Use the [Vega guide](../vega/README.md). Install the supplied tarball with `npm install /absolute/path/to/engage-media-ads-vega-2.0.0-alpha.1.tgz` in the WebView project. For reproducible builds, make the same package available through the app's approved dependency storage. Import `createTvBreak` from `@engage-media/ads-vega`. Both the content video and overlay must be in this WebView. A separate native surface requires player coordination.
+Use the [Vega guide](../vega/README.md). Run this in the WebView project and commit the updated dependency and lock files.
+
+```sh
+npm install https://raw.githubusercontent.com/engage-media/engage-ads-sdk/sdk-packages/npm/engage-media-ads-vega-2.0.0-alpha.1.tgz
+```
+
+Import `createTvBreak` from `@engage-media/ads-vega`. Both the content video and overlay must be in this WebView. A separate native surface requires player coordination.
 
 ```js
 import {createTvBreak} from '@engage-media/ads-vega';
@@ -121,7 +125,15 @@ Await `ad.load()` before enabling Select. Call `ad.display()` from the user acti
 
 ## Checks before enabling traffic
 
-Use Node 22 and a dedicated test device. Run commands from the kit or SDK root. Keep loopback HTTP exceptions in debug builds only.
+For local playback tests, use Node 22 and a simulator or dedicated test device. Keep loopback HTTP exceptions in debug builds only. In a separate terminal, prepare the test server and demo in a temporary directory. This step is only for testing. Leave the app dependencies as installed above.
+
+```sh
+cd "$(mktemp -d)" || exit 1
+curl -fsSL https://codeload.github.com/engage-media/engage-ads-sdk/tar.gz/refs/tags/sdk-v2.0.0-alpha.1 |
+  tar -xz --strip-components=1 engage-ads-sdk-sdk-v2.0.0-alpha.1/contracts engage-ads-sdk-sdk-v2.0.0-alpha.1/vega
+```
+
+Run the server from this directory.
 
 - **Fire OS**. Start `node contracts/mock-server/server.js --port 8787`. In another shell, run `adb -s "$SERIAL" reverse tcp:8787 tcp:8787`. Use port 8787 in the checks below.
 - **Vega**. Start `node vega/demo-server.mjs` and use the [reverse forwarding instructions](../vega/README.md) for port 8794. Open `http://127.0.0.1:8794/tv?test&case=omid` in the test WebView to smoke-test the bundled demo with two ads and sample IDs. For your own app test, serve the debug WebView page on the fixture origin and substitute 8794 for 8787 below. The demo alone does not verify the app’s configuration.

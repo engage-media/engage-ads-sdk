@@ -1,6 +1,23 @@
 # SDK v2 release procedure
 
-Android and Apple have independent versions. Android tags use `android-v<version>`; Apple Swift Package Manager tags use `<version>`. Never rewrite a published tag. The v1 Gradle project and historical releases are retained, and v2 targets live under `android/`, `apple/` and `vega/`. The Vega package is a local preview with its own [validation instructions](../vega/README.md).
+Android and Vega ship together under `sdk-v<version>`. Swift Package Manager uses independent Apple tags such as `2.0.0`. Keep historical tags unchanged.
+
+## Release Android and Vega
+
+1. Update `android/build.gradle.kts` and `vega/package.json` to the same version. Update the public install examples, including the fixture tag in the Fire TV guide. Use a stable version or a numbered preview such as `2.0.0-alpha.2`.
+2. Complete verification below and merge the reviewed change into `main`. A merge alone leaves published packages unchanged.
+3. Tag the reviewed commit on `main` and push the tag. For example, for the next alpha, run the following from the reviewed commit.
+
+```sh
+version=2.0.0-alpha.2
+git tag -a "sdk-v$version" -m "Engage Android and Vega $version"
+git push origin "sdk-v$version"
+```
+
+4. Check [Publish SDK packages](https://github.com/engage-media/engage-ads-sdk/actions/workflows/publish-sdk.yml). It tests both SDKs, builds clean consumers, then adds the Maven artifacts, npm package and SHA-256 manifest to the public [sdk-packages branch](https://github.com/engage-media/engage-ads-sdk/tree/sdk-packages). The final verification builds fresh Android apps against the public Maven URL, checks that both APKs contain IMA's OM classes and imports the public Vega package. Wait for this check before sharing a version.
+5. Link publishers to the [Android instructions](../android/README.md#install-with-gradle) or [Vega instructions](../vega/README.md#integration). Keep placement settings separate and private.
+
+The package branch uses the workflow's built-in GitHub token. A retry for the same tag and commit preserves existing binaries. To retry a transient verification failure, rerun the failed job. If code or artifacts need to change, publish a new version. Check the registry before retrying any external upload.
 
 ## Verification
 
@@ -10,15 +27,19 @@ Android and Apple have independent versions. Android tags use `android-v<version
 4. On a full-Xcode host, build both package products and all sample apps for iOS/tvOS simulators.
 5. Run the device matrix and real-server interoperability cases in `docs/VALIDATION.md`. Do not equate fixture tests with a production server integration or MRAID certification.
 
-## Android publication
+## Optional registry publication
 
-The Maven namespace is `com.github.engage-media`. Verify organization ownership in the Maven Central portal before the first upload. Publish core, mobile, and TV artifacts together at the same Android version. Consumers install only the mobile or TV facade.
+The GitHub-hosted packages work independently of these registries. Enable each registry only when its prerequisites are complete.
 
-Generate signed release publications into the staging repository, then create a Central bundle using `scripts/bundle-central.py`. Central requires signed artifacts, source/javadoc JARs, metadata, and checksums. Supply signing keys through CI secrets; never commit them. The release workflow produces a reviewable bundle and can upload it to Central in validation-only mode. Final publication is a separate portal action after validation succeeds.
+### npm registry
 
-The repository does not yet contain an agreed license file. Supply the owner's chosen license through Gradle properties `licenseName` and `licenseUrl`, or the release environment's `MAVEN_LICENSE_NAME` and `MAVEN_LICENSE_URL` variables. Do not infer an open-source license from repository visibility. Development staging can omit this metadata, but the Central bundle check rejects unspecified licensing.
+Configure [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) for `@engage-media/ads-vega`, GitHub repository `engage-media/engage-ads-sdk`, and workflow `publish-sdk.yml`. Ensure the organization can publish the package and the trust relationship is in place before setting repository variable `PUBLISH_NPM=true`. The workflow submits the tested package to npm after public verification. Previews use the `next` tag and stable releases use `latest`.
 
-Build a clean consumer against staged artifacts before publication. Preserve its dependency-resolution results with the release. Maven Central publishing access is an external prerequisite; local staging does not constitute publication.
+### Maven Central
+
+Verify ownership of `com.github.engage-media` in the Central portal. Configure the `android-release` environment with signing secrets `MAVEN_SIGNING_KEY` and `MAVEN_SIGNING_PASSWORD`, plus `CENTRAL_TOKEN_USERNAME` and `CENTRAL_TOKEN_PASSWORD`. Set `MAVEN_LICENSE_NAME` and `MAVEN_LICENSE_URL` to the owner's approved license. The Central bundle check rejects unspecified licensing.
+
+The **Stage Android release** workflow builds the signed core, mobile and TV artifacts together, tests clean consumers and creates a reviewable bundle. Its manual upload option leaves publication to the portal. To submit releases automatically after public verification, set repository variable `PUBLISH_CENTRAL=true`. Check the deployment ID in the [Central portal](https://central.sonatype.org/publish/publish-portal-api/) for the final validation and publication result.
 
 ## Apple publication
 

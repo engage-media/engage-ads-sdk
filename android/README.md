@@ -4,7 +4,41 @@ The Android SDK requires API 24 or newer, compiles against API 35, and uses JDK 
 
 For Android-based Amazon Fire TV, use the TV facade and follow the [Fire OS integration and device checks](../docs/AMAZON_TV.md). Vega OS requires the [WebView adapter](../vega/README.md).
 
-## Build and test
+## Install with Gradle
+
+Add the public Maven repository inside the existing `dependencyResolutionManagement.repositories` in `settings.gradle.kts`. Keep Google and Maven Central for transitive dependencies. No GitHub login or source checkout is required.
+
+```kotlin
+// settings.gradle.kts, inside dependencyResolutionManagement.repositories
+maven {
+    url = uri("https://raw.githubusercontent.com/engage-media/engage-ads-sdk/sdk-packages/maven")
+    content { includeGroup("com.github.engage-media") }
+}
+google()
+mavenCentral()
+```
+
+In your app module, choose one dependency. Use `engage-ads-mobile` for phones and tablets, including rewarded video. Use `engage-ads-tv` for Android TV and Fire OS. Both include IMA and its Open Measurement runtime.
+
+```kotlin
+// App module build.gradle.kts
+android {
+    compileOptions {
+        isCoreLibraryDesugaringEnabled = true
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+}
+dependencies {
+    implementation("com.github.engage-media:engage-ads-mobile:2.0.0-alpha.1")
+    // For TV, replace the preceding line with
+    // implementation("com.github.engage-media:engage-ads-tv:2.0.0-alpha.1")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+}
+```
+
+## Build and test the SDK from source
 
 From the repository root, run:
 
@@ -100,4 +134,4 @@ Create all three release artifacts and metadata in `android/build/staging-reposi
 scripts/android-gradle.sh publishAllPublicationsToStagingRepository
 ```
 
-The coordinates are `com.github.engage-media:engage-ads-core`, `com.github.engage-media:engage-ads-mobile`, and `com.github.engage-media:engage-ads-tv`. Supply optional in-memory signing with `ORG_GRADLE_PROJECT_signingKey` and `ORG_GRADLE_PROJECT_signingPassword`; unsigned local compilation and staging remain supported. Release automation must also supply the user-approved license as the paired `ORG_GRADLE_PROJECT_licenseName` and `ORG_GRADLE_PROJECT_licenseUrl` values. Development POMs omit the license element when that pair is absent.
+The coordinates are `com.github.engage-media:engage-ads-core`, `com.github.engage-media:engage-ads-mobile`, and `com.github.engage-media:engage-ads-tv`. Supply optional in-memory signing with `ORG_GRADLE_PROJECT_signingKey` and `ORG_GRADLE_PROJECT_signingPassword`; unsigned local compilation and staging remain supported. Maven Central automation must also supply the user-approved license as the paired `ORG_GRADLE_PROJECT_licenseName` and `ORG_GRADLE_PROJECT_licenseUrl` values. Development POMs omit the license element when that pair is absent.
