@@ -159,7 +159,7 @@ class MainActivity : Activity() {
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', default='dist/hardening/footprint')
-    parser.add_argument('--version', default='2.0.0-alpha.1')
+    parser.add_argument('--version', default=json.loads((Path(__file__).resolve().parents[1] / 'vega/package.json').read_text())['version'])
     parser.add_argument('--max-added-mib', type=float, help='Fail when a facade exceeds this compressed APK growth budget')
     parser.add_argument('--refresh-dependencies', action='store_true', help='Refresh mutable local staging before measuring')
     args = parser.parse_args()

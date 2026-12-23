@@ -11,11 +11,14 @@ import zipfile
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--version', default='2.0.0-alpha.1')
+    parser.add_argument('--version', default=json.loads((Path(__file__).resolve().parents[1] / 'vega/package.json').read_text())['version'])
+    parser.add_argument('--repository', help='Use a published HTTPS Maven repository instead of local staging')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     staging = root / 'android/build/staging-repository'
-    if not staging.exists():
+    if args.repository and not args.repository.startswith('https://'):
+        parser.error('An HTTPS repository is required')
+    if not args.repository and not staging.exists():
         raise SystemExit('Stage publications before checking consumers')
     if not all(c.isalnum() or c in '.-' for c in args.version):
         raise SystemExit('Invalid version')
@@ -26,9 +29,9 @@ def main():
             source = project / 'src/main/kotlin/example/consumer'
             source.mkdir(parents=True)
             (project / 'settings.gradle.kts').write_text('''pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-dependencyResolutionManagement { repositories { maven { url = uri(STAGING) }; google(); mavenCentral() } }
+dependencyResolutionManagement { repositories { maven { url = uri(STAGING); content { includeGroup("com.github.engage-media") } }; google(); mavenCentral() } }
 rootProject.name = "EngageConsumer"
-'''.replace('STAGING', json.dumps(staging.as_uri())))
+'''.replace('STAGING', json.dumps(args.repository or staging.as_uri())))
             (project / 'build.gradle.kts').write_text('''plugins {
     id("com.android.application") version "8.7.3"
     kotlin("android") version "2.0.21"
@@ -78,7 +81,7 @@ class Integration(context: Context, measurementBackend: OpenMeasurementBackend? 
                 if not any(b'Lcom/google/ads/interactivemedia/omid/library/adsession/' in archive.read(name)
                            for name in archive.namelist() if name.startswith('classes') and name.endswith('.dex')):
                     raise RuntimeError(f'IMA OM session classes missing from the {facade} APK')
-            print(f'PASS: fresh {facade} consumer resolved staged artifacts and packaged IMA OM classes')
+            print(f'PASS: fresh {facade} consumer resolved Maven artifacts and packaged IMA OM classes')
 
 
 if __name__ == '__main__':

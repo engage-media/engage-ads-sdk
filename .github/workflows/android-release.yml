@@ -1,5 +1,13 @@
 name: Stage Android release
 on:
+  workflow_call:
+    inputs:
+      upload_to_central:
+        type: boolean
+        default: false
+      automatic:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       upload_to_central:
@@ -45,9 +53,13 @@ jobs:
         with:
           name: signed-central-bundle
           path: dist/engage-android-central.zip
-      - name: Upload for Central validation
+      - name: Submit signed bundle to Central
         if: inputs.upload_to_central
         env:
           CENTRAL_TOKEN_USERNAME: ${{ secrets.CENTRAL_TOKEN_USERNAME }}
           CENTRAL_TOKEN_PASSWORD: ${{ secrets.CENTRAL_TOKEN_PASSWORD }}
-        run: python3 scripts/upload-central.py dist/engage-android-central.zip
+          AUTOMATIC: ${{ inputs.automatic }}
+        run: |
+          args=()
+          if [[ "$AUTOMATIC" == true ]]; then args+=(--automatic); fi
+          python3 scripts/upload-central.py dist/engage-android-central.zip "${args[@]}"
