@@ -25,6 +25,8 @@ Mobile rich media uses a shared MRAID 3 bridge with native platform containers. 
 
 ## Install
 
+For a guided integration, use the [Claude Code instructions for Fire TV](docs/CLAUDE_FIRE_TV.md) with your private placement settings.
+
 After the Android release is published, use Maven Central and add **one** facade dependency:
 
 ```kotlin
