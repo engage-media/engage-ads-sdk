@@ -1,0 +1,22 @@
+{
+  "sha256": {
+    "maven/com/github/engage-media/engage-ads-core/2.0.0-alpha.2/engage-ads-core-2.0.0-alpha.2-javadoc.jar": "b71b0a950a4e7c796a71af13f80c9a68d32b5c5401300138d0f4db487f3bf560",
+    "maven/com/github/engage-media/engage-ads-core/2.0.0-alpha.2/engage-ads-core-2.0.0-alpha.2-sources.jar": "47a5dd88dbb56c71954fd5574b8e99130bab9f01c22d2f2c6022be4087e4ce0b",
+    "maven/com/github/engage-media/engage-ads-core/2.0.0-alpha.2/engage-ads-core-2.0.0-alpha.2.aar": "b514a0ab290b025ebf14ee494ab256b0d7d2c28477bc200028270e6f2840aea8",
+    "maven/com/github/engage-media/engage-ads-core/2.0.0-alpha.2/engage-ads-core-2.0.0-alpha.2.module": "0fbeb9e14cc710e561420825329c067c56a802ab71ed811b09835480411c7d80",
+    "maven/com/github/engage-media/engage-ads-core/2.0.0-alpha.2/engage-ads-core-2.0.0-alpha.2.pom": "b97141148dd3192aea52953aa786831b879f3812adee934d30d52e2d9b4c5be4",
+    "maven/com/github/engage-media/engage-ads-mobile/2.0.0-alpha.2/engage-ads-mobile-2.0.0-alpha.2-javadoc.jar": "57812aa59a78da110047e7ac742c8a939b3bfb6bed0933378f6fb7b9da5e936f",
+    "maven/com/github/engage-media/engage-ads-mobile/2.0.0-alpha.2/engage-ads-mobile-2.0.0-alpha.2-sources.jar": "2b31c4ffbaf2685fa19016f35511172f5589b18fd8c91ed47db08885a6e3a5ae",
+    "maven/com/github/engage-media/engage-ads-mobile/2.0.0-alpha.2/engage-ads-mobile-2.0.0-alpha.2.aar": "44418bb85bce73243bc3db71d6f021f003a4174b6e01acfc25161805090e9f48",
+    "maven/com/github/engage-media/engage-ads-mobile/2.0.0-alpha.2/engage-ads-mobile-2.0.0-alpha.2.module": "ba9740e6af01ba6d9144c0a8d305db015af6f8296c6bbfe89c22fddca1aea364",
+    "maven/com/github/engage-media/engage-ads-mobile/2.0.0-alpha.2/engage-ads-mobile-2.0.0-alpha.2.pom": "07ba6d8b46432bebbd6d33dc53c810cfc3604f81f8b787f1e0a7228888cd0586",
+    "maven/com/github/engage-media/engage-ads-tv/2.0.0-alpha.2/engage-ads-tv-2.0.0-alpha.2-javadoc.jar": "7da7faeb663b34ecad3197b2dda9ff973ef71c8ddde4d5ab86e27694d7295772",
+    "maven/com/github/engage-media/engage-ads-tv/2.0.0-alpha.2/engage-ads-tv-2.0.0-alpha.2-sources.jar": "46593b644d4467d1c577d389cc63a5644104aba1fd31e8640c9a9afb7b8d81c2",
+    "maven/com/github/engage-media/engage-ads-tv/2.0.0-alpha.2/engage-ads-tv-2.0.0-alpha.2.aar": "e9ce947ba60347b44e7f13bbd9c8ffc597ed381e3988fc0f86be84e9df99d190",
+    "maven/com/github/engage-media/engage-ads-tv/2.0.0-alpha.2/engage-ads-tv-2.0.0-alpha.2.module": "95afc63fcbb8761cbe670b41a28fc0a33b2c4b3342bf059af60e2b38907bc1a8",
+    "maven/com/github/engage-media/engage-ads-tv/2.0.0-alpha.2/engage-ads-tv-2.0.0-alpha.2.pom": "22f6542cbff9641159bae0b02d60fa993e01ce1c920dfdd5afb98d3f6e2d9dd3",
+    "npm/engage-media-ads-vega-2.0.0-alpha.2.tgz": "a725bfa06c4c32b7f274d84637d71fcb3b4d048f5d8afa3a3090994b072cea3d"
+  },
+  "source": "2746cf8bb174fc551dd371282ceb1101a23fdbb5",
+  "version": "2.0.0-alpha.2"
+}

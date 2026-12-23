@@ -1,0 +1,130 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.github.engage-media",
+    "module": "engage-ads-tv",
+    "version": "2.0.0-alpha.2",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "8.9"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "com.github.engage-media",
+          "module": "engage-ads-core",
+          "version": {
+            "requires": "2.0.0-alpha.2"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.0.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "engage-ads-tv-2.0.0-alpha.2.aar",
+          "url": "engage-ads-tv-2.0.0-alpha.2.aar",
+          "size": 2238,
+          "sha512": "27beb367c338ad4048b7fea180da0d33c14ce7300eb6eb677fe76bd1956deeea47478930880a6aa59d7b9f93e01c9fe172d51b960af0ebf022e810bb339696a3",
+          "sha256": "e9ce947ba60347b44e7f13bbd9c8ffc597ed381e3988fc0f86be84e9df99d190",
+          "sha1": "d6a2062aa7af228c6c44aed2a51ec087c65e8f23",
+          "md5": "9379b67e2c6e2b3a06bbad85a719372a"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "com.github.engage-media",
+          "module": "engage-ads-core",
+          "version": {
+            "requires": "2.0.0-alpha.2"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.0.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "engage-ads-tv-2.0.0-alpha.2.aar",
+          "url": "engage-ads-tv-2.0.0-alpha.2.aar",
+          "size": 2238,
+          "sha512": "27beb367c338ad4048b7fea180da0d33c14ce7300eb6eb677fe76bd1956deeea47478930880a6aa59d7b9f93e01c9fe172d51b960af0ebf022e810bb339696a3",
+          "sha256": "e9ce947ba60347b44e7f13bbd9c8ffc597ed381e3988fc0f86be84e9df99d190",
+          "sha1": "d6a2062aa7af228c6c44aed2a51ec087c65e8f23",
+          "md5": "9379b67e2c6e2b3a06bbad85a719372a"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "engage-ads-tv-2.0.0-alpha.2-sources.jar",
+          "url": "engage-ads-tv-2.0.0-alpha.2-sources.jar",
+          "size": 1096,
+          "sha512": "34145ddb81080372e0945765889baf016e92c4d1e0af67662e1cdd4c5bbf8b391a99bc4944a31237908c5807708db990a778cab16a458333d92a3e108c73ee80",
+          "sha256": "46593b644d4467d1c577d389cc63a5644104aba1fd31e8640c9a9afb7b8d81c2",
+          "sha1": "143edb002bc3119d13647cffebe84979d7b5fe8b",
+          "md5": "4e74a87833dfea0b2247026bad633d1f"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseJavaDocPublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "engage-ads-tv-2.0.0-alpha.2-javadoc.jar",
+          "url": "engage-ads-tv-2.0.0-alpha.2-javadoc.jar",
+          "size": 260109,
+          "sha512": "e8c5b97d4d8e5c22ddd612b2dbde59e07a8882c9417a238d090027fa9583ab0d08d8addb741a605d3cf432d421d7a67a44ed01d340dbdb2f73e663998db34df9",
+          "sha256": "7da7faeb663b34ecad3197b2dda9ff973ef71c8ddde4d5ab86e27694d7295772",
+          "sha1": "74eda4e592f1a8166b91484a186757b3f9753b2f",
+          "md5": "5d864564e7496eb755fa5adc65f53ea1"
+        }
+      ]
+    }
+  ]
+}
