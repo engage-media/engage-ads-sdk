@@ -1,6 +1,7 @@
 name: SDK v2
 on:
   push:
+    branches: ['**']
     paths: ['vega/**', 'android/**', 'apple/**', 'shared/**', 'contracts/**', 'scripts/**', 'integration/**', 'Package.swift', '.github/workflows/**']
   pull_request:
     paths: ['vega/**', 'android/**', 'apple/**', 'shared/**', 'contracts/**', 'scripts/**', 'integration/**', 'Package.swift', '.github/workflows/**']

@@ -4,14 +4,22 @@ This preview runs in a Vega WebView. It plays non-skippable linear MP4 ads and o
 
 ## Integration
 
-Serve both modules from the same HTTPS directory or install the local npm tarball in a bundled web project. After a valid ad response, Engage loads [Google HTML5 IMA with Open Measurement](https://developers.google.com/interactive-media-ads/docs/sdks/html5/client-side/omsdk) from Google's HTTPS loader. An existing IMA installation is reused. Allow the Google loader in the page's content security policy and call `load()` only once the user’s privacy choices allow it. The package needs network access for IMA. Your app needs the WebView and media services from Amazon's `vegaWebview` template. Enable JavaScript and give the page TV focus. The demo uses a loopback-only HTTP exception for development. Keep production pages, media, wrapper and tracking URLs on HTTPS.
+Install the preview in the WebView project using npm. This versioned URL is public and needs no registry login.
+
+```sh
+npm install https://raw.githubusercontent.com/engage-media/engage-ads-sdk/sdk-packages/npm/engage-media-ads-vega-2.0.0-alpha.1.tgz
+```
+
+Use the package import below in a bundled project. For an unbundled WebView, serve both `auction.mjs` and `engage-tv.mjs` from one HTTPS directory and import from `./engage-tv.mjs`.
+
+After a valid ad response, Engage loads [Google HTML5 IMA with Open Measurement](https://developers.google.com/interactive-media-ads/docs/sdks/html5/client-side/omsdk) from Google's HTTPS loader. An existing IMA installation is reused. Allow the Google loader in the page's content security policy and call `load()` only once the user’s privacy choices allow it. The package needs network access for IMA. Your app needs the WebView and media services from Amazon's `vegaWebview` template. Enable JavaScript and give the page TV focus. The demo uses a loopback-only HTTP exception for development. Keep production pages, media, wrapper and tracking URLs on HTTPS.
 
 ```html
 <video id="content" playsinline></video>
 <div id="ads" style="position:absolute;inset:0"></div>
 <button id="play" disabled>Play ad break</button>
 <script type="module">
-  import {createTvBreak} from './engage-tv.mjs';
+  import {createTvBreak} from '@engage-media/ads-vega';
   const play = document.querySelector('#play');
   const ad = createTvBreak({
     container: document.querySelector('#ads'),
