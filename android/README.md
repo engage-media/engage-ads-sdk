@@ -31,9 +31,9 @@ android {
     kotlinOptions { jvmTarget = "17" }
 }
 dependencies {
-    implementation("com.github.engage-media:engage-ads-mobile:2.0.0-alpha.2")
+    implementation("com.github.engage-media:engage-ads-mobile:2.0.0-alpha.3")
     // For TV, replace the preceding line with
-    // implementation("com.github.engage-media:engage-ads-tv:2.0.0-alpha.2")
+    // implementation("com.github.engage-media:engage-ads-tv:2.0.0-alpha.3")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }
 ```

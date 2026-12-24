@@ -1,10 +1,12 @@
 # Engage Ads SDK v2
 
-Native Android and Apple SDKs and a Vega WebView preview for server-mediated advertising. Your application supplies an OpenRTB 2.6 endpoint or a VAST ad-tag URL. The ad server runs bidding; the SDK requests, renders, and tracks the selected ad.
+Native Android and Apple SDKs with Vega WebView and Roku BrightScript previews for server-mediated advertising. Your application supplies an OpenRTB 2.6 endpoint or a VAST ad-tag URL. The ad server runs bidding; the SDK requests, renders, and tracks the selected ad.
 
-The current SDK preview is **2.0.0-alpha.2**. See the [release procedure](docs/RELEASE.md) and [validation status](docs/VALIDATION.md).
+The current SDK preview is **2.0.0-alpha.3**. See the [release procedure](docs/RELEASE.md) and [validation status](docs/VALIDATION.md).
 
 See [performance and reliability](docs/PERFORMANCE_AND_RELIABILITY.md) for the Android size budget, measurement commands, input limits, fault containment, and remaining device-validation gates.
+
+This release adds [per-program content metadata](docs/CONTENT.md) and a [Roku BrightScript preview](roku/README.md).
 
 See [mobile rewards and TV video](docs/VIDEO.md) for opt-in, verified rewards, HLS playback and ad breaks.
 
@@ -20,12 +22,13 @@ See [using other mediation SDKs](docs/OTHER_MEDIATION_SDKS.md) for host coordina
 | [Fire TV on Fire OS](docs/AMAZON_TV.md) | Android in-stream video and ad pods, physical validation pending | Fire OS 6 / API 25 |
 | [Fire TV on Vega OS](vega/README.md) | WebView preview, MP4 in-stream ads and pods | Vega OS 2.0 |
 | Apple TV | In-stream video and ad pods | tvOS 15 |
+| [Roku](roku/README.md) | Single in-stream video via RAF, preview | Hardware validation pending |
 
 Mobile rich media uses a shared MRAID 3 bridge with native platform containers. Video uses Google IMA with Media3 on Android and AVPlayer on Apple. Capabilities are platform-specific; read [the capability matrix](docs/CAPABILITIES.md).
 
 ## Install
 
-For a guided integration, use the [Claude Code instructions for Fire TV](docs/CLAUDE_FIRE_TV.md) with your private placement settings.
+Use the [Fire TV guide](docs/CLAUDE_FIRE_TV.md) or the [Roku guide](roku/README.md) with your private placement settings.
 
 ### Android mobile, Android TV and Fire OS
 
@@ -42,20 +45,20 @@ Choose one dependency for the app module. Gradle fetches the SDK and its depende
 
 | Target | Gradle dependency |
 | --- | --- |
-| Phones and tablets, including rewarded video | `implementation("com.github.engage-media:engage-ads-mobile:2.0.0-alpha.2")` |
-| Android TV and Amazon Fire OS | `implementation("com.github.engage-media:engage-ads-tv:2.0.0-alpha.2")` |
+| Phones and tablets, including rewarded video | `implementation("com.github.engage-media:engage-ads-mobile:2.0.0-alpha.3")` |
+| Android TV and Amazon Fire OS | `implementation("com.github.engage-media:engage-ads-tv:2.0.0-alpha.3")` |
 
 ### Fire TV on Vega OS
 
 Run this in the [WebView project](vega/README.md) and commit your lockfile.
 
 ```sh
-npm install https://raw.githubusercontent.com/engage-media/engage-ads-sdk/sdk-packages/npm/engage-media-ads-vega-2.0.0-alpha.2.tgz
+npm install https://raw.githubusercontent.com/engage-media/engage-ads-sdk/sdk-packages/npm/engage-media-ads-vega-2.0.0-alpha.3.tgz
 ```
 
 ### Apple
 
-Add `https://github.com/engage-media/engage-ads-sdk.git` through Xcode's Swift Package Manager, choose **Exact Version** `2.0.0-alpha.2` and select **EngageAdsMobile** or **EngageAdsTV**. IMA resolves as a platform-specific package dependency.
+Add `https://github.com/engage-media/engage-ads-sdk.git` through Xcode's Swift Package Manager, choose **Exact Version** `2.0.0-alpha.3` and select **EngageAdsMobile** or **EngageAdsTV**. IMA resolves as a platform-specific package dependency.
 
 ## Configure your endpoint
 
@@ -93,6 +96,7 @@ For local deterministic ad responses, run the [mock server](contracts/mock-serve
 
 - `android/`: standalone v2 Gradle build, core, facade modules, and sample apps.
 - `vega/` contains the Amazon Vega WebView adapter and demo.
+- `roku/` contains the BrightScript adapter and simulated Roku tests.
 - `apple/`: Swift core, mobile/TV renderers, tests, and sample projects.
 - `shared/`: canonical MRAID JavaScript and tests.
 - `contracts/`: wire contract, deterministic fixtures, and mock server.

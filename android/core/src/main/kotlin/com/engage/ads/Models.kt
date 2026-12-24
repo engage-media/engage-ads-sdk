@@ -80,6 +80,10 @@ data class AdSize(val width: Int, val height: Int) {
     init { require(width > 0 && height > 0) }
 }
 
+/** A channel, network or producer from the publisher's catalog. */
+data class ContentSource(val id: String? = null, val name: String? = null, val domain: String? = null)
+
+/** The program surrounding this ad. Supply public, non-personal catalog data only. */
 data class ContentMetadata(
     val id: String? = null,
     val title: String? = null,
@@ -87,7 +91,31 @@ data class ContentMetadata(
     val keywords: List<String> = emptyList(),
     val category: String? = null,
     val liveStream: Boolean? = null,
-)
+    val series: String? = null,
+    val season: String? = null,
+    val episode: Int? = null,
+    val genre: String? = null,
+    val language: String? = null,
+    val lengthSeconds: Int? = null,
+    val contentRating: String? = null,
+    val artist: String? = null,
+    val album: String? = null,
+    val categories: List<String> = emptyList(),
+    val categoryTaxonomy: Int? = null,
+    val channel: ContentSource? = null,
+    val network: ContentSource? = null,
+    val producer: ContentSource? = null,
+    val context: Int? = null,
+    val productionQuality: Int? = null,
+    val realTime: Boolean? = null,
+    val firstBroadcast: Boolean? = null,
+    val idRegistry: String? = null,
+) {
+    // Keep the original six-argument constructor available to Java callers.
+    constructor(
+        id: String?, title: String?, url: String?, keywords: List<String>, category: String?, liveStream: Boolean?,
+    ) : this(id, title, url, keywords, category, liveStream, series = null)
+}
 
 data class VideoConstraints(
     val minDurationSeconds: Int? = 0,

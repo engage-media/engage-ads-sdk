@@ -58,6 +58,13 @@ export function createTvBreak({container, content, onEvent = () => {}, timeout =
       ![timeout, creativeTimeout].every(ms => Number.isInteger(ms) && ms > 0 && ms <= 2147483647)) {
     throw new Error('Expected a dedicated ad container, a content video and valid timeouts');
   }
+  // Snapshot program metadata for this break, separate from the HTML video element.
+  const data = options.contentMetadata;
+  if (data) {
+    options.contentMetadata = {...data, keywords: Array.isArray(data.keywords) ? [...data.keywords] : [],
+      categories: Array.isArray(data.categories) ? [...data.categories] : [],
+      channel: {...data.channel}, network: {...data.network}, producer: {...data.producer}};
+  }
   const bitrate = options.maxBitrateKbps;
   if (bitrate != null && (!Number.isSafeInteger(bitrate) || bitrate <= 0)) throw new Error('Invalid bitrate');
   const controller = new AbortController();

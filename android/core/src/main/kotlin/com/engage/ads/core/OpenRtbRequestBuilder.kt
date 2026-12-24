@@ -139,16 +139,7 @@ internal class OpenRtbRequestBuilder(
         .apply {
             metadata.storeUrl?.let { put("storeurl", it) }
             metadata.publisherId?.let { put("publisher", JSONObject().put("id", it)) }
-            content?.let {
-                put("content", JSONObject().apply {
-                    it.id?.let { value -> put("id", value) }
-                    it.title?.let { value -> put("title", value) }
-                    it.url?.let { value -> put("url", value) }
-                    it.category?.let { value -> put("cat", JSONArray().put(value)) }
-                    it.liveStream?.let { value -> put("livestream", if (value) 1 else 0) }
-                    if (it.keywords.isNotEmpty()) put("keywords", it.keywords.joinToString(","))
-                })
-            }
+            content?.openRtbContent()?.let { put("content", it) }
         }
 
     private fun device(category: DeviceCategory, privacy: PrivacySettings) = JSONObject()

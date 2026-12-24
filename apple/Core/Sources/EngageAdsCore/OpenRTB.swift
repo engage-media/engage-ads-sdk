@@ -67,14 +67,7 @@ enum OpenRTBRequestBuilder {
         if let name = configuration.app.name { app["name"] = name }
         if let store = configuration.app.storeURL { app["storeurl"] = store.absoluteString }
         if let publisher = configuration.app.publisherID { app["publisher"] = ["id": publisher] }
-        if let content = request.content {
-            var value: [String: Any] = [:]
-            if let id = content.id { value["id"] = id }
-            if let title = content.title { value["title"] = title }
-            if let url = content.url { value["url"] = url.absoluteString }
-            if !content.keywords.isEmpty { value["keywords"] = content.keywords.joined(separator: ",") }
-            if !value.isEmpty { app["content"] = value }
-        }
+        app["content"] = request.content?.openRTBContent
 
         var device: [String: Any] = ["devicetype": configuration.openRTBDeviceType, "js": 1]
         if let os = configuration.device.operatingSystem { device["os"] = os }

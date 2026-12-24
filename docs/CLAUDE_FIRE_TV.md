@@ -51,7 +51,7 @@ android {
     kotlinOptions { jvmTarget = "17" }
 }
 dependencies {
-    implementation("com.github.engage-media:engage-ads-tv:2.0.0-alpha.2")
+    implementation("com.github.engage-media:engage-ads-tv:2.0.0-alpha.3")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }
 ```
@@ -102,7 +102,7 @@ Implement `ContentController.pauseContent()` and `resumeContent()` against the e
 Use the [Vega guide](../vega/README.md). Run this in the WebView project and commit the updated dependency and lock files.
 
 ```sh
-npm install https://raw.githubusercontent.com/engage-media/engage-ads-sdk/sdk-packages/npm/engage-media-ads-vega-2.0.0-alpha.2.tgz
+npm install https://raw.githubusercontent.com/engage-media/engage-ads-sdk/sdk-packages/npm/engage-media-ads-vega-2.0.0-alpha.3.tgz
 ```
 
 Import `createTvBreak` from `@engage-media/ads-vega`. Both the content video and overlay must be in this WebView. A separate native surface requires player coordination.
@@ -128,8 +128,8 @@ For local playback tests, use Node 22 and a simulator or dedicated test device. 
 
 ```sh
 cd "$(mktemp -d)" || exit 1
-curl -fsSL https://codeload.github.com/engage-media/engage-ads-sdk/tar.gz/refs/tags/sdk-v2.0.0-alpha.2 |
-  tar -xz --strip-components=1 engage-ads-sdk-sdk-v2.0.0-alpha.2/contracts engage-ads-sdk-sdk-v2.0.0-alpha.2/vega
+curl -fsSL https://codeload.github.com/engage-media/engage-ads-sdk/tar.gz/refs/tags/sdk-v2.0.0-alpha.3 |
+  tar -xz --strip-components=1 engage-ads-sdk-sdk-v2.0.0-alpha.3/contracts engage-ads-sdk-sdk-v2.0.0-alpha.3/vega
 ```
 
 Run the server from this directory.

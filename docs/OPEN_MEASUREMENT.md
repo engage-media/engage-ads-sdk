@@ -4,13 +4,14 @@ Open Measurement is a production requirement for supported ad inventory. It is s
 
 ## What publishers install
 
-The Engage video dependency includes Google's IMA integration. Android Gradle and Apple Swift Package Manager resolve the player automatically. On Vega the adapter loads Google's hosted script after validating the ad response. Pass VAST verification metadata through unchanged. Publishers do not need a separate OM package or a custom measurement backend for IMA video.
+On Android and Apple platforms, the Engage video dependency includes Google's IMA integration. Android Gradle and Apple Swift Package Manager resolve the player automatically. On Vega the adapter loads Google's hosted script after validating the ad response. Pass VAST verification metadata through unchanged. Publishers do not need a separate OM package or a custom measurement backend for IMA video.
 
 | Video platform | OM delivery | OpenRTB OMID (API 7) |
 | --- | --- | --- |
 | Android mobile, Android TV, Fire OS | [Android IMA](https://developers.google.com/interactive-media-ads/docs/sdks/android/client-side/omsdk) | Advertised, including rewarded mobile |
 | iOS and iPadOS | [iOS IMA](https://developers.google.com/interactive-media-ads/docs/sdks/ios/client-side/omsdk) | Advertised, including rewarded mobile |
 | Vega WebView | [HTML5 IMA](https://developers.google.com/interactive-media-ads/docs/sdks/html5/client-side/omsdk) | Advertised for MP4 in-stream video |
+| [Roku preview](../roku/README.md) | Roku Advertising Framework handles video playback. Engage provides no OM integration on this path. | Omitted. Bids requiring OMID are rejected. |
 | Apple TV | [Google's support table](https://developers.google.com/interactive-media-ads/docs/sdks/tvos/client-side/compatibility) excludes OM on tvOS | Omitted. A separate Engage integration would require the [IAB native tvOS build](https://iabtechlab.com/standards/open-measurement-sdk/) and a supported session lifecycle |
 
 The Android consumer check inspects both final APKs for IMA's OM session classes. The simulator checks independently require the verification client to report support, a start, an impression and a finish for each measured creative. Neither check establishes IAB certification.

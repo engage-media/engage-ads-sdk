@@ -134,13 +134,61 @@ public struct AdSize: Codable, Hashable, Sendable {
     public init(width: Int, height: Int) { self.width = width; self.height = height }
 }
 
+/// A channel, network or producer in the publisher's catalog.
+public struct ContentSource: Sendable, Equatable {
+    public var id: String?
+    public var name: String?
+    public var domain: String?
+
+    public init(id: String? = nil, name: String? = nil, domain: String? = nil) {
+        self.id = id; self.name = name; self.domain = domain
+    }
+}
+
+/// Public information about the program surrounding a single ad opportunity.
 public struct ContentMetadata: Sendable, Equatable {
     public var id: String?
     public var title: String?
     public var url: URL?
     public var keywords: [String]
-    public init(id: String? = nil, title: String? = nil, url: URL? = nil, keywords: [String] = []) {
+    public var category: String?
+    public var liveStream: Bool?
+    public var series: String?
+    public var season: String?
+    public var episode: Int?
+    public var genre: String?
+    public var language: String?
+    public var lengthSeconds: Int?
+    public var contentRating: String?
+    public var artist: String?
+    public var album: String?
+    public var categories: [String]
+    public var categoryTaxonomy: Int?
+    public var channel: ContentSource?
+    public var network: ContentSource?
+    public var producer: ContentSource?
+    public var context: Int?
+    public var productionQuality: Int?
+    public var realTime: Bool?
+    public var firstBroadcast: Bool?
+    public var idRegistry: String?
+
+    public init(id: String? = nil, title: String? = nil, url: URL? = nil, keywords: [String] = [],
+                category: String? = nil, liveStream: Bool? = nil, series: String? = nil, season: String? = nil,
+                episode: Int? = nil, genre: String? = nil, language: String? = nil, lengthSeconds: Int? = nil,
+                contentRating: String? = nil, artist: String? = nil, album: String? = nil,
+                categories: [String] = [], categoryTaxonomy: Int? = nil, channel: ContentSource? = nil,
+                network: ContentSource? = nil, producer: ContentSource? = nil, context: Int? = nil,
+                productionQuality: Int? = nil, realTime: Bool? = nil, firstBroadcast: Bool? = nil,
+                idRegistry: String? = nil) {
         self.id = id; self.title = title; self.url = url; self.keywords = keywords
+        self.category = category; self.liveStream = liveStream; self.series = series; self.season = season
+        self.episode = episode; self.genre = genre; self.language = language; self.lengthSeconds = lengthSeconds
+        self.contentRating = contentRating; self.artist = artist; self.album = album
+        self.categories = categories; self.categoryTaxonomy = categoryTaxonomy; self.channel = channel
+        self.network = network; self.producer = producer; self.context = context
+        self.productionQuality = productionQuality; self.realTime = realTime; self.firstBroadcast = firstBroadcast
+        self.idRegistry = idRegistry
     }
 }
 

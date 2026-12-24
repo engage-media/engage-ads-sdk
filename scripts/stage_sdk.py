@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the public Maven and npm tree. Never copy the workspace or entire staging directory."""
+"""Build the public Maven, npm and Roku tree. Never copy the workspace or entire staging directory."""
 import argparse
 import hashlib
 import json
@@ -33,7 +33,11 @@ def stage(repository, tarball, destination, version, source):
             raise ValueError('Unexpected Vega package contents')
         release_version('sdk-v' + version, json.load(package.extractfile('package/package.json')))
 
-    files = {f'npm/engage-media-ads-vega-{version}.tgz': tarball.read_bytes()}
+    roku = ROOT / 'roku/EngageAds.brs'
+    if roku.is_symlink() or not roku.stat().st_size:
+        raise ValueError('Invalid Roku source')
+    files = {f'npm/engage-media-ads-vega-{version}.tgz': tarball.read_bytes(),
+             f'roku/engage-ads-roku-{version}.brs': roku.read_bytes()}
     for facade in FACADES:
         name = 'engage-ads-' + facade
         folder = Path(*GROUP.split('.'), name, version)

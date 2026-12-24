@@ -49,7 +49,11 @@ class StageSdkTests(unittest.TestCase):
     def test_stages_only_versioned_runtime_deliverables(self):
         self.publish()
         manifest = json.loads((self.output / 'releases' / (self.version + '.json')).read_text())
-        self.assertEqual(len(manifest['sha256']), 16)
+        self.assertEqual(len(manifest['sha256']), 17)
+        adapter = f'roku/engage-ads-roku-{self.version}.brs'
+        self.assertIn(adapter, manifest['sha256'])
+        self.assertIn('function EngageRokuShowBreak', (self.output / adapter).read_text())
+        self.assertEqual(len(list(self.output.rglob('*.brs'))), 1)
         self.assertEqual(len(list(self.output.rglob('*.aar'))), 3)
         self.assertFalse(list(self.output.rglob('private.txt')))
         with self.assertRaises(FileExistsError):
