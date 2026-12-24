@@ -196,3 +196,43 @@ test('SDK shares the IMA download, isolates cancellation and retries a failed lo
   for (let i = 0; i < 100 && !server.state.notices.length; i++) await new Promise(resolve => setTimeout(resolve, 10));
   assert.deepEqual(server.state.notices.map(n => n.kind), ['nurl']);
 });
+
+test('program metadata is per break, allowlisted and distinct from the video element', async t => {
+  const server = await listen();
+  t.after(() => server.close());
+  const data = {id: '007', title: 'A + B', series: 'Roads', season: 'S1', genre: 'Cars', episode: 0,
+    contentRating: 'TV-G', lengthSeconds: 1200, liveStream: false, realTime: false, firstBroadcast: true,
+    channel: {name: 'Drive', private: 'omit'}, network: {domain: 'example.org'}, producer: {name: 'Studio'},
+    category: '8', categories: ['8', '16', ''], categoryTaxonomy: 6, language: 'en-US', context: 1,
+    keywords: [' auto ', '', 'reviews'], productionQuality: 1, viewer: 'omit'};
+  const ad = createTvBreak({...options, contentMetadata: data, content: {src: 'private'},
+    container: {contains: () => false, clientWidth: 1280, clientHeight: 720},
+    endpoint: server.origin + '/openrtb/2.6/no-fill'});
+  data.channel.name = 'Next';
+  data.categories.push('new');
+  assert.equal(await ad.load(), false);
+  const body = server.state.requests[0].body;
+  assert.deepEqual(body.app.content, {id: '007', title: 'A + B', series: 'Roads', season: 'S1',
+    genre: 'Cars', episode: 0, contentrating: 'TV-G', len: 1200, livestream: 0, realtime: 0, firstbroadcast: 1,
+    channel: {name: 'Drive'}, network: {domain: 'example.org'}, producer: {name: 'Studio'}, cat: ['8', '16'],
+    cattax: 6, langb: 'en-US', keywords: 'auto,reviews', context: 1, prodq: 1});
+  assert.equal(body.imp[0].tagid, options.placementId);
+  assert.equal(buildRequest({...options, contentMetadata: {lengthSeconds: -1, title: ' ', channel: {}}}).app.content, undefined);
+  assert.deepEqual(buildRequest({...options, contentMetadata: {language: 'EN', liveStream: true}}).app.content,
+    {language: 'en', livestream: 1});
+});
+
+test('VAST content query macros encode values and omit unavailable parameters', async t => {
+  let received;
+  t.mock.method(globalThis, 'fetch', async target => { received = target; return new Response(null, {status: 204}); });
+  const tag = {endpoint: 'https://ads.example/video?id=[CONTENTID]&uri=%5BCONTENTURI%5D&cat=[CONTENTCAT]&keep=yes', protocol: 'vast'};
+  const contentMetadata = {id: '007', idRegistry: 'example.org', url: 'https://example.org/show?a=1&b=a+b',
+    categories: ['8', '16'], categoryTaxonomy: 6};
+  await loadVideo({...tag, contentMetadata}, new AbortController().signal);
+  const params = new URL(received).searchParams;
+  assert.equal(params.get('id'), 'example.org 007');
+  assert.equal(params.get('uri'), contentMetadata.url);
+  assert.equal(params.get('cat'), '8,16');
+  await loadVideo(tag, new AbortController().signal);
+  assert.equal(received, 'https://ads.example/video?keep=yes');
+});

@@ -2,9 +2,9 @@ name: SDK v2
 on:
   push:
     branches: ['**']
-    paths: ['vega/**', 'android/**', 'apple/**', 'shared/**', 'contracts/**', 'scripts/**', 'integration/**', 'Package.swift', '.github/workflows/**']
+    paths: ['roku/**', 'vega/**', 'android/**', 'apple/**', 'shared/**', 'contracts/**', 'scripts/**', 'integration/**', 'Package.swift', '.github/workflows/**']
   pull_request:
-    paths: ['vega/**', 'android/**', 'apple/**', 'shared/**', 'contracts/**', 'scripts/**', 'integration/**', 'Package.swift', '.github/workflows/**']
+    paths: ['roku/**', 'vega/**', 'android/**', 'apple/**', 'shared/**', 'contracts/**', 'scripts/**', 'integration/**', 'Package.swift', '.github/workflows/**']
   workflow_dispatch:
 
 permissions:
@@ -21,6 +21,7 @@ jobs:
       - run: npm --prefix shared ci --ignore-scripts
       - run: npm --prefix shared test
       - run: npm --prefix vega test
+      - run: bash scripts/check-roku.sh
       - run: node --test integration/reward-server/ledger.test.js
       - run: node scripts/sync-mraid.mjs --check
       - run: python3 -m unittest discover -s scripts/tests -v

@@ -1,5 +1,7 @@
 # Mobile rewards and connected TV playback
 
+See [program metadata](CONTENT.md) for optional publisher-supplied context on each ad request. Roku developers should use the [RAF integration](../roku/README.md) for in-stream playback.
+
 ## Loading and showing a reward
 
 Ask the user to opt in to a specific reward. Preload the auction result in advance. Readiness means the SDK has validated the markup. IMA resolves wrappers and loads the actual media when the offer is presented, so presentation can still fail.

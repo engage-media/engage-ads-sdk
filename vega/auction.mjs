@@ -43,7 +43,77 @@ function id() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-export function buildRequest({app, placementId, width, height, startDelay = 0, maxAds = 3,
+function text(value) {
+  return typeof value === 'string' && value.trim() || undefined;
+}
+
+function strings(values) {
+  return Array.isArray(values) ? values.map(text).filter(Boolean) : [];
+}
+
+function programFields(data) {
+  if (!data) return undefined;
+  const fields = {};
+  for (const key of ['id', 'title', 'url', 'series', 'season', 'genre', 'artist', 'album']) {
+    if (text(data[key])) fields[key] = text(data[key]);
+  }
+  if (text(data.contentRating)) fields.contentrating = text(data.contentRating);
+  for (const key of ['channel', 'network', 'producer']) {
+    const source = data[key];
+    const entries = {};
+    for (const field of ['id', 'name', 'domain']) {
+      if (text(source?.[field])) entries[field] = text(source[field]);
+    }
+    if (Object.keys(entries).length) fields[key] = entries;
+  }
+  const categories = [...new Set([text(data.category), ...strings(data.categories)].filter(Boolean))];
+  if (categories.length) {
+    fields.cat = categories;
+    if (Number.isSafeInteger(data.categoryTaxonomy) && data.categoryTaxonomy > 0) fields.cattax = data.categoryTaxonomy;
+  }
+  const keywords = strings(data.keywords);
+  if (keywords.length) fields.keywords = keywords.join(',');
+  const language = text(data.language);
+  if (language && /^[a-z]{2}$/i.test(language)) fields.language = language.toLowerCase();
+  else if (language && /^[a-z]{2,8}(-[a-z0-9]{1,8})*$/i.test(language)) fields.langb = language;
+  for (const [key, value] of Object.entries({episode: data.episode, len: data.lengthSeconds,
+    prodq: data.productionQuality, context: data.context})) {
+    if (Number.isSafeInteger(value) && value >= (key === 'context' ? 1 : 0)) fields[key] = value;
+  }
+  for (const [key, value] of Object.entries({livestream: data.liveStream, realtime: data.realTime,
+    firstbroadcast: data.firstBroadcast})) {
+    if (typeof value === 'boolean') fields[key] = Number(value);
+  }
+  return Object.keys(fields).length ? fields : undefined;
+}
+
+function vastTag(endpoint, data) {
+  const tag = new URL(url(endpoint));
+  if (!tag.search) return tag.href;
+  const fields = programFields(data);
+  const registry = text(data?.idRegistry);
+  const values = {
+    DEVICETYPE: String(deviceType),
+    CONTENTID: registry && fields?.id ? registry + ' ' + fields.id : undefined,
+    CONTENTURI: fields?.url,
+    CONTENTCAT: [2, 5, 6].includes(fields?.cattax) ? fields.cat.join(',') : undefined
+  };
+  // Expand only query values. Preserve unrelated parameters and their original encoding.
+  tag.search = tag.search.slice(1).split('&').flatMap(pair => {
+    const start = pair.indexOf('=') + 1;
+    if (!start) return [pair];
+    let missing = false;
+    const value = pair.slice(start).replace(/(?:\[|%5[Bb])(DEVICETYPE|CONTENTID|CONTENTURI|CONTENTCAT)(?:\]|%5[Dd])/g,
+      (_, key) => {
+        if (values[key] === undefined) missing = true;
+        return encodeURIComponent(values[key] ?? '');
+      });
+    return missing ? [] : [pair.slice(0, start) + value];
+  }).join('&');
+  return tag.href;
+}
+
+export function buildRequest({app, contentMetadata, placementId, width, height, startDelay = 0, maxAds = 3,
   podDuration = 240, maxBitrateKbps, privacy = {}, timeout = 5000}) {
   if (!app?.bundle?.trim() || !app.name?.trim() || !placementId?.trim() ||
       ![width, height, maxAds, podDuration, timeout].every(x => Number.isSafeInteger(x) && x > 0) ||
@@ -58,7 +128,8 @@ export function buildRequest({app, placementId, width, height, startDelay = 0, m
       poddur: podDuration, maxseq: maxAds, protocols: [2, 3, 5, 6, 7, 8, 11, 12, 13, 14],
       api: [7], maxbitrate: maxBitrateKbps, mimes: ['video/mp4']
     }}],
-    app: {id: bundle, bundle, name, storeurl: storeUrl, publisher: publisherId ? {id: publisherId} : undefined},
+    app: {id: bundle, bundle, name, storeurl: storeUrl, publisher: publisherId ? {id: publisherId} : undefined,
+      content: programFields(contentMetadata)},
     // OM measurement does not require a device identifier.
     device: {devicetype: deviceType, make: 'Amazon', os: 'Vega OS', ua: navigator.userAgent, js: 1, lmt: 1},
     regs: {gdpr: bit(gdprApplies), coppa: bit(childDirected), us_privacy: usPrivacy, gpp, gpp_sid: gppSid},
@@ -91,11 +162,7 @@ export async function loadVideo(options, signal) {
   const {endpoint, protocol = 'openrtb26'} = options;
   let ad;
   if (protocol === 'vast') {
-    // Preserve query encoding, ordering and duplicate parameters on signed tags.
-    const tag = new URL(url(endpoint));
-    tag.search = tag.search.replace(/(=[^&]*)/g, value =>
-      value.replace(/\[DEVICETYPE\]|%5[Bb]DEVICETYPE%5[Dd]/g, String(deviceType)));
-    ad = {markup: await read(tag.href, MiB, signal), expires: Infinity};
+    ad = {markup: await read(vastTag(endpoint, options.contentMetadata), MiB, signal), expires: Infinity};
     if (!ad.markup?.trim()) return null;
   } else if (protocol === 'openrtb26') {
     const request = buildRequest(options);

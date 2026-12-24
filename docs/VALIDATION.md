@@ -5,6 +5,8 @@ Record tool versions, command, device/OS, result, and relevant diagnostic IDs fo
 | Area | Required cases |
 | --- | --- |
 | Transport | OpenRTB header/body, explicit VAST parameters, no endpoint substitution, 204/empty no-fill, malformed bodies, ambiguous bids, nurl markup, timeout, cancellation |
+| [Content](CONTENT.md) | Verify program metadata on a populated request, then its absence on the next empty request. Check explicit false and zero, category taxonomy, language, VAST query encoding and placement preservation. |
+| [Roku preview](../roku/README.md) | Run `bash scripts/check-roku.sh` for simulated RAF callbacks. On hardware, use test ads to verify HTTPS, RAF rendering, limited tracking, no-fill and backfill behavior, one billing notice, Back and focus restoration. |
 | Privacy | Consent update snapshots, absent IDs, no generated advertising IDs, correct mobile/TV category, no automatic location lookup |
 | Billing | Zero calls on preload, one on visible display/first IMA STARTED event, no repeat after duplicate callbacks, no retry after uncertain failure, no separate direct-VAST notice |
 | Video | Inline VAST, wrapper, ordered pod, pre/mid/post-roll, skip, error, background/resume, content restoration, native video |
@@ -70,7 +72,7 @@ bash apple/Examples/generate.sh
 The Android consumer check generates two temporary, standalone applications that resolve the Maven artifacts and initialize a client using `BuildConfig.ADS_ENDPOINT`. Each APK is checked for IMA Open Measurement session classes. The default checks local staging. To test a release from the public repository, run the following.
 
 ```sh
-python3 scripts/check-android-consumer.py --repository https://raw.githubusercontent.com/engage-media/engage-ads-sdk/sdk-packages/maven --version 2.0.0-alpha.2
+python3 scripts/check-android-consumer.py --repository https://raw.githubusercontent.com/engage-media/engage-ads-sdk/sdk-packages/maven --version 2.0.0-alpha.3
 ```
 
 The Swift consumer is a separate Foundation executable that uses a live local HTTP fixture server. It checks protocol headers, privacy fields, no-fill and malformed responses, native video assets, `nurl` markup, and display-time billing. It does not exercise UIKit or IMA.

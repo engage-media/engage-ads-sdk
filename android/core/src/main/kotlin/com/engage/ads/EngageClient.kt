@@ -255,7 +255,9 @@ class EngageAd internal constructor(
 
     private suspend fun loadCreative(request: AdRequest, privacySnapshot: PrivacySettings): LoadedCreative = when (val endpoint = configuration.endpoint) {
         is Endpoint.VastTag -> {
-            val response = transport.get(vastUrlBuilder.build(endpoint, privacySnapshot, configuration, System.getProperty("http.agent").orEmpty()))
+            val url = vastUrlBuilder.build(endpoint, privacySnapshot, configuration,
+                System.getProperty("http.agent").orEmpty(), request.content, request.format)
+            val response = transport.get(url)
             if (response.code == 204 || (response.code in 200..299 && response.body.isBlank())) throw NoFillSignal()
             if (response.code !in 200..299) throw EngageError(EngageError.Code.NETWORK, "VAST endpoint returned HTTP ${response.code}")
             validateVastMarkup(response.body, request.format == AdFormat.REWARDED)
@@ -484,7 +486,7 @@ private fun PrivacySettings.deepCopy() = copy(
 )
 
 private fun AdRequest.deepCopyAndValidate(): AdRequest = copy(
-    content = content?.copy(keywords = content.keywords.toList()),
+    content = content?.copy(keywords = content.keywords.toList(), categories = content.categories.toList()),
     video = video?.copy(mimes = video.mimes.toList(), protocols = video.protocols.toList()),
     native = native?.copy(assets = native.assets.map { it.copy() }, eventTypes = native.eventTypes.toList()),
     ext = ext.mapValues { (_, value) -> freezeJsonValue(value, 1) },

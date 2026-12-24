@@ -1,6 +1,9 @@
 package com.engage.ads.network
 
 import android.net.Uri
+import com.engage.ads.AdFormat
+import com.engage.ads.ContentMetadata
+import com.engage.ads.core.vastContentMacros
 import com.engage.ads.Endpoint
 import com.engage.ads.PrivacySettings
 import com.engage.ads.EngageConfiguration
@@ -11,7 +14,8 @@ import java.util.UUID
 import com.engage.ads.EngageError
 
 internal class VastUrlBuilder(private val clock: Clock = Clock.systemUTC()) {
-    fun build(endpoint: Endpoint.VastTag, privacy: PrivacySettings, configuration: EngageConfiguration? = null, userAgent: String? = null): String {
+    fun build(endpoint: Endpoint.VastTag, privacy: PrivacySettings, configuration: EngageConfiguration? = null,
+              userAgent: String? = null, content: ContentMetadata? = null, format: AdFormat? = null): String {
         val cacheBuster = UUID.randomUUID().toString().filter(Char::isDigit).take(8).padEnd(8, '0')
         val replacements = mapOf(
             "[CACHEBUSTING]" to cacheBuster,
@@ -32,15 +36,14 @@ internal class VastUrlBuilder(private val clock: Clock = Clock.systemUTC()) {
             "[DEVICEMAKE]" to configuration?.let { Build.MANUFACTURER },
             "[DEVICEMODEL]" to configuration?.let { Build.MODEL },
             "[DEVICETYPE]" to configuration?.deviceCategory?.openRtbType?.toString(),
-        )
+        ) + content.vastContentMacros(format)
         fun expand(value: String): String? {
             val macros = MACRO.findAll(value).map { it.value }.toList()
             val unknown = macros.firstOrNull { it !in replacements }
             if (unknown != null) throw EngageError(EngageError.Code.INVALID_REQUEST, "unsupported VAST URL macro $unknown")
             if (macros.any { replacements[it] == null }) return null
-            var expanded = value
-            macros.forEach { expanded = expanded.replace(it, replacements.getValue(it)!!) }
-            return expanded
+            // A catalog value containing a macro-like string must remain literal.
+            return MACRO.replace(value) { replacements.getValue(it.value)!! }
         }
         val source = Uri.parse(endpoint.url)
         if (MACRO.containsMatchIn(source.buildUpon().clearQuery().fragment(null).build().toString())) {

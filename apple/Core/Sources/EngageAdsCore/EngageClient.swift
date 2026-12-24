@@ -338,7 +338,8 @@ public final class EngageClient: @unchecked Sendable {
             guard configuration.deviceCategory != .tv || request.format == .instream else {
                 throw EngageError.unsupported("tvOS accepts instream requests only")
             }
-            let url = try Self.vastURL(baseURL, parameters: parameters, configuration: configuration, privacy: snapshot)
+            let url = try Self.vastURL(baseURL, parameters: parameters, configuration: configuration, privacy: snapshot,
+                                       content: request.content, format: request.format)
             let markup = try await fetchMarkup(url)
             try VASTValidator.validate(markup, rewarded: request.format == .rewarded)
             result = LoadedCreative(markup: markup, kind: .vast, format: request.format, requestID: UUID().uuidString, bidID: nil,
@@ -357,7 +358,8 @@ public final class EngageClient: @unchecked Sendable {
         try vastURL(base, parameters: parameters, configuration: nil, privacy: Privacy())
     }
 
-    static func vastURL(_ base: URL, parameters: [String: String], configuration: EngageConfiguration?, privacy: Privacy) throws -> URL {
+    static func vastURL(_ base: URL, parameters: [String: String], configuration: EngageConfiguration?, privacy: Privacy,
+                        content: ContentMetadata? = nil, format: AdFormat? = nil) throws -> URL {
         let ifa = privacy.limitAdTracking == true ? nil : privacy.advertisingID
         let cacheBuster = String(Int.random(in: 10_000_000...99_999_999))
         let os = configuration?.device.operatingSystem
@@ -381,19 +383,27 @@ public final class EngageClient: @unchecked Sendable {
         if let value = configuration?.device.make { values["DEVICEMAKE"] = value }
         if let value = configuration?.device.model { values["DEVICEMODEL"] = value }
         if let configuration { values["DEVICETYPE"] = String(configuration.openRTBDeviceType) }
+        if format == .instream {
+            values["CONTENTID"] = content?.vastID
+            values["CONTENTURI"] = content?.url?.absoluteString
+        }
+        values["CONTENTCAT"] = content?.vastCategories
         let supported = Set(["CACHEBUSTING", "CACHEBUSTER", "TIMESTAMP", "GDPR", "GDPR_CONSENT", "US_PRIVACY",
                              "GPP_STRING", "GPP_SID", "IFA", "LIMITADTRACKING", "APPBUNDLE", "APPNAME", "STOREURL",
-                             "DEVICEUA", "DEVICEOS", "DEVICEMAKE", "DEVICEMODEL", "DEVICETYPE"])
+                             "DEVICEUA", "DEVICEOS", "DEVICEMAKE", "DEVICEMODEL", "DEVICETYPE",
+                             "CONTENTID", "CONTENTURI", "CONTENTCAT"])
+        let macro = try NSRegularExpression(pattern: #"\[[A-Z][A-Z0-9_]*\]|\$\{[^}]+\}"#)
         func expand(_ input: String) throws -> String? {
-            for name in supported where input.contains("[\(name)]") && values[name] == nil { return nil }
-            var value = input
-            for (name, replacement) in values {
-                value = value.replacingOccurrences(of: "[\(name)]", with: replacement)
+            // Expand the original template only. Catalog values are never instructions.
+            let result = NSMutableString(string: input)
+            for match in macro.matches(in: input, range: NSRange(input.startIndex..., in: input)).reversed() {
+                let token = (input as NSString).substring(with: match.range)
+                let name = String(token.dropFirst().dropLast())
+                guard supported.contains(name) else { throw EngageError.unresolvedMacro }
+                guard let replacement = values[name] else { return nil }
+                result.replaceCharacters(in: match.range, with: replacement)
             }
-            if value.range(of: #"\[[A-Z][A-Z0-9_]*\]|\$\{[^}]+\}"#, options: .regularExpression) != nil {
-                throw EngageError.unresolvedMacro
-            }
-            return value
+            return result as String
         }
         guard var parts = URLComponents(url: base, resolvingAgainstBaseURL: false) else { throw EngageError.invalidRequest("Invalid VAST URL") }
         let identityKeys = Set(["ifa", "idfa", "adid", "advertising_id"])
@@ -409,6 +419,8 @@ public final class EngageClient: @unchecked Sendable {
             if let value = try expand(raw) { items.append(URLQueryItem(name: name, value: value)) }
         }
         parts.queryItems = items.isEmpty ? nil : items
+        // Keep literal plus signs intact for servers that decode form-style query values.
+        parts.percentEncodedQuery = parts.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
         guard let url = parts.url else { throw EngageError.invalidRequest("Invalid VAST parameters") }
         return url
     }
