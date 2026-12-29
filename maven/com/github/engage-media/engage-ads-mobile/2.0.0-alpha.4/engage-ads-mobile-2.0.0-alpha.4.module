@@ -1,0 +1,130 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.github.engage-media",
+    "module": "engage-ads-mobile",
+    "version": "2.0.0-alpha.4",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "8.9"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "com.github.engage-media",
+          "module": "engage-ads-core",
+          "version": {
+            "requires": "2.0.0-alpha.4"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.0.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "engage-ads-mobile-2.0.0-alpha.4.aar",
+          "url": "engage-ads-mobile-2.0.0-alpha.4.aar",
+          "size": 2250,
+          "sha512": "d436dce99fc330c67562df50c4f827a1b4ebaf2b821230a042daeb3d3276d82d7fbf7f9ae4199252feb5307657a36f0cd165a90de055d76d6ef66a2eaf745ec2",
+          "sha256": "44418bb85bce73243bc3db71d6f021f003a4174b6e01acfc25161805090e9f48",
+          "sha1": "39007cc90eaa0a7a60e245f672b053ddaf040448",
+          "md5": "211d534c2d4782ebb91b0ac8cbb89564"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "com.github.engage-media",
+          "module": "engage-ads-core",
+          "version": {
+            "requires": "2.0.0-alpha.4"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.0.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "engage-ads-mobile-2.0.0-alpha.4.aar",
+          "url": "engage-ads-mobile-2.0.0-alpha.4.aar",
+          "size": 2250,
+          "sha512": "d436dce99fc330c67562df50c4f827a1b4ebaf2b821230a042daeb3d3276d82d7fbf7f9ae4199252feb5307657a36f0cd165a90de055d76d6ef66a2eaf745ec2",
+          "sha256": "44418bb85bce73243bc3db71d6f021f003a4174b6e01acfc25161805090e9f48",
+          "sha1": "39007cc90eaa0a7a60e245f672b053ddaf040448",
+          "md5": "211d534c2d4782ebb91b0ac8cbb89564"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "engage-ads-mobile-2.0.0-alpha.4-sources.jar",
+          "url": "engage-ads-mobile-2.0.0-alpha.4-sources.jar",
+          "size": 1054,
+          "sha512": "95bf25fd92e5e75d7ffa3660d15a190e8a9a1f98a2ad5249ca72f05c529475e4dd4e4d392679145f17950c087457079ddc76a260a672180e7a8f22aa1ecfb58b",
+          "sha256": "2b31c4ffbaf2685fa19016f35511172f5589b18fd8c91ed47db08885a6e3a5ae",
+          "sha1": "a5ec92fde28cf0f34f20c3319e31c389d8a3daf4",
+          "md5": "518fafaf3f0b1bdf94850013bc12cc82"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseJavaDocPublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "engage-ads-mobile-2.0.0-alpha.4-javadoc.jar",
+          "url": "engage-ads-mobile-2.0.0-alpha.4-javadoc.jar",
+          "size": 260186,
+          "sha512": "7669cb48d26936330f055de3954083573859b67d724509444bdbc709c13d06d36a330f003bdb2ce126faec72c39fa479b3ebe416e139f02fb7f48c302a4c8c8e",
+          "sha256": "c7399edd3372e97cbd92ae55cafe0b1aa86c1670865b96f1cd781d8fc6cc284f",
+          "sha1": "ad8e5bbc4df41e39360e355a927b1d2390b4605c",
+          "md5": "94c4de1f4520b83768e1f56da7032860"
+        }
+      ]
+    }
+  ]
+}
