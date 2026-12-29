@@ -31,6 +31,9 @@
   }
 
   function post(kind, detail) {
+    // The SDK's static test ad registers the same OM listeners without a collector.
+    // Only the standalone fixture server substitutes an absolute reporting URL.
+    if (!/^https?:\/\//.test(COLLECTOR)) return;
     if (!allowed[kind] || sent >= MAX_EVENTS) return;
     var body;
     try {

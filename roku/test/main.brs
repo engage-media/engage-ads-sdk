@@ -49,6 +49,7 @@ function FakeRaf() as object
         showAds: function(pods, ctx, view)
             f = GetGlobalAA().fixture
             f.shown = true
+            f.pods = pods
             for each event in f.events
                 m.handler(m.state, event, {})
             end for
@@ -140,5 +141,22 @@ sub Main()
     AssertThat(f.gets[1] = "https://ads.example/tag?type=3" and raf.contentId = "" and raf.seconds = invalid, "clear previous metadata")
     tag = EngageRokuTag("https://ads.example/v?id=%5bCONTENTID%5d&keep=yes", {id:"[DEVICETYPE]", idRegistry:"pub"})
     AssertThat(tag = "https://ads.example/v?id=pub%20%5BDEVICETYPE%5D&keep=yes", "expand template once")
+    options.testMode = true
+    for each protocol in ["openrtb26", "vast"]
+        options.protocol = protocol
+        f = Fixture()
+        raf = FakeRaf()
+        result = EngageRokuRun(options, {}, raf, "r", "i", MockHttp)
+        AssertThat(result.displayed and result.status = "breakEnded", "test mode display")
+        AssertThat(raf.path = invalid and raf.markup = invalid, "test mode bypass RAF getAds")
+        AssertThat(f.notices.Count() = 0 and f.gets.Count() = 0 and f.request = invalid, "test mode isolation")
+        testAd = f.pods[0].ads[0]
+        AssertThat(testAd.duration = 8 and Instr(1, testAd.streams[0].url, "engage-test.mp4") > 0, "test media")
+        AssertThat(testAd.tracking.Count() = 2 and testAd.tracking[0].event = "Impression", "sample tracking")
+    end for
+    options.testMode = "true"
+    f = Fixture()
+    result = EngageRokuRun(options, {}, raf, "r", "i", MockHttp)
+    AssertThat(result.status = "error" and f.gets.Count() = 0, "invalid flag never uses production")
     print "PASS Engage Roku adapter"
 end sub

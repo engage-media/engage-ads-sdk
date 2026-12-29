@@ -70,6 +70,8 @@ def run_case(device, scenario, expected, billing, remote=False):
                     raise RuntimeError(f'{scenario} unexpected lifecycle or notices')
                 if sequence.count('impression') != expected.count('adCompleted') + int(scenario == 'back'):
                     raise RuntimeError(f'{scenario} unexpected IMA impression count')
+                if scenario == 'test-mode' and (state['requests'] or state['notices']):
+                    raise RuntimeError('Test mode contacted the configured ad server')
                 if scenario in ('verification', 'omid'):
                     measurement = state['measurement']
                     print('OMID scripts', len(measurement['scriptRequests']), 'events',
@@ -92,6 +94,7 @@ def main():
     parser.add_argument('--google', action='store_true', help='Also use Google public IMA test tags')
     args = parser.parse_args()
     pod = ['loaded', 'displayed', 'adCompleted', 'adCompleted', 'breakCompleted']
+    run_case(args.device, 'test-mode', ['loaded', 'displayed', 'adCompleted', 'breakCompleted'], False)
     run_case(args.device, 'pod', pod, True, remote=True)
     run_case(args.device, 'back', ['loaded', 'displayed', 'dismissed'], True, remote=True)
     run_case(args.device, 'direct', pod, False)

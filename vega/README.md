@@ -1,5 +1,7 @@
 # Engage Ads for Fire TV on Vega OS 2.0
 
+Production is the default. See [built-in test ads](../docs/TEST_MODE.md) to try playback with `testMode` enabled.
+
 This preview runs in a Vega WebView. It plays non-skippable linear MP4 ads and ordered pods through Google HTML5 IMA. The host schedules the break. The WebView must contain both the content video and a dedicated ad container. A Vega app with a separate native video surface needs host integration to pause and restore that player.
 
 ## Integration
@@ -7,7 +9,7 @@ This preview runs in a Vega WebView. It plays non-skippable linear MP4 ads and o
 Install the preview in the WebView project using npm. This versioned URL is public and needs no registry login.
 
 ```sh
-npm install https://raw.githubusercontent.com/engage-media/engage-ads-sdk/sdk-packages/npm/engage-media-ads-vega-2.0.0-alpha.3.tgz
+npm install https://raw.githubusercontent.com/engage-media/engage-ads-sdk/sdk-packages/npm/engage-media-ads-vega-2.0.0-alpha.4.tgz
 ```
 
 Use the package import below in a bundled project. For an unbundled WebView, serve both `auction.mjs` and `engage-tv.mjs` from one HTTPS directory and import from `./engage-tv.mjs`.

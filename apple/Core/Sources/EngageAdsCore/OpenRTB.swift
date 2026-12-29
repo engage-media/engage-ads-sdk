@@ -97,7 +97,7 @@ enum OpenRTBRequestBuilder {
         return BuiltOpenRTBRequest(id: requestID, impressionID: impressionID, body: body)
     }
 
-    private static func validate(configuration: EngageConfiguration, request: AdRequest) throws {
+    static func validate(configuration: EngageConfiguration, request: AdRequest) throws {
         try request.validateReward()
         guard !request.placementID.isEmpty else { throw EngageError.invalidRequest("placementID must not be empty") }
         guard configuration.deviceCategory != .tv || request.format == .instream else {
@@ -142,7 +142,7 @@ enum OpenRTBRequestBuilder {
         return value
     }
 
-    private static func defaultNativeAssets(video: VideoConstraints?) -> [NativeAssetRequest] {
+    static func defaultNativeAssets(video: VideoConstraints?) -> [NativeAssetRequest] {
         var result = [NativeAssetRequest(id: 1, required: true, kind: .title(maxLength: 90)),
                       NativeAssetRequest(id: 2, required: true, kind: .image(type: 3, minimumWidth: 1200, minimumHeight: 627)),
                       NativeAssetRequest(id: 3, required: false, kind: .data(type: 2, maxLength: 140))]

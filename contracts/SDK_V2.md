@@ -10,6 +10,10 @@ This is the shared implementation boundary. Kotlin and Swift expose idiomatic eq
 
 States: idle, loading, ready, displaying, finished, failed, destroyed. Only idle can load; loaded ad objects are single-use. Destroy cancels work, invalidates callback generations, frees resources, and resumes content if paused. Events distinguish loaded, displayed, adCompleted, breakCompleted, dismissed, noFill, rewardEarned, clicked, error. Public UI events are delivered on the main thread. Reward only once following successful complete of the sole rewarded creative, never skip/error/dismissal. Multi-ad responses are rejected for rewarded placements. A rewarded request cannot include a pod duration or ask for multiple ads. For optional publisher verification, reserve imp.ext.engage_reward_id for a fresh opaque ID of 16–128 ASCII letters, digits, underscores or hyphens. The publisher must authenticate the server claim. Only approval permits the SDK reward event. See [the integration contract](../docs/VIDEO.md).
 
+### Test mode
+
+The optional [testMode](../docs/TEST_MODE.md) boolean defaults to false. On native clients it is fixed at construction. Roku and Vega accept it per break. When true, only static samples are eligible. Never dispatch auction requests, direct VAST requests, win or billing notices, reward verification or reward credits. A sample error must never trigger a live request.
+
 ### Device type
 
 The SDK chooses the type once per client. OpenRTB `device.devicetype` and the direct VAST query macro `[DEVICETYPE]` use the same [AdCOM codes](https://github.com/InteractiveAdvertisingBureau/AdCOM/blob/main/AdCOM%20v1.0%20FINAL.md#list_devicetypes). A placement ID does not select a device type.
@@ -59,4 +63,4 @@ Defensive resource limits are part of the supported profile: SDK response/OpenRT
 
 Android agent: `android/**` only. Apple agent: `apple/**` and root `Package.swift` only. Shared agent: `shared/**`, `contracts/fixtures/**`, `contracts/mock-server/**` only; do not edit this document. Root: all other files, packaging integration, cross-platform verification and final review. Ask root before changing the shared contract. Work is additive; do not modify v1 or commit.
 
-New Android artifacts: com.github.engage-media:engage-ads-mobile and engage-ads-tv, version 2.0.0-alpha.3. Apple products: EngageAdsMobile, EngageAdsTV, version 2.0.0-alpha.3. Root Swift package has conditional IMA dependencies and independently testable Foundation-only core. Android minSdk24, compileSdk35+, JDK17, IMA3.40.0. iOS/tvOS15+, IMA iOS3.34.1/tvOS4.18.1. Keep testable logic separate from UI frameworks.
+New Android artifacts: com.github.engage-media:engage-ads-mobile and engage-ads-tv, version 2.0.0-alpha.4. Apple products: EngageAdsMobile, EngageAdsTV, version 2.0.0-alpha.4. Root Swift package has conditional IMA dependencies and independently testable Foundation-only core. Android minSdk24, compileSdk35+, JDK17, IMA3.40.0. iOS/tvOS15+, IMA iOS3.34.1/tvOS4.18.1. Keep testable logic separate from UI frameworks.

@@ -22,6 +22,7 @@ def main():
     measurement_mode.add_argument('--require-omid', action='store_true', help='Require one complete OM session per creative')
     parser.add_argument('--scenario', choices=['banner', 'mraid', 'video', 'rewarded', 'native', 'native-video', 'pod'], default='banner')
     parser.add_argument('--origin', default='http://127.0.0.1:8787')
+    parser.add_argument('--test-mode', action='store_true', help='Play the built-in sample instead of requesting a fixture')
     parser.add_argument('--direct-vast', action='store_true', help='Expect player tracking and no separate billing notice')
     parser.add_argument('--expect-no-fill', action='store_true')
     parser.add_argument('--expect-error', help='Expected typed error code instead of a displayed ad')
@@ -33,6 +34,8 @@ def main():
     parser.add_argument('--skip-reward', action='store_true', help='Skip a long skippable rewarded fixture')
     parser.add_argument('--two-part', action='store_true', help='Exercise an expanded child WebView and return to the original creative')
     args = parser.parse_args()
+    if args.test_mode and args.scenario not in ('video', 'rewarded', 'pod'):
+        parser.error('--test-mode smoke check requires video, rewarded or pod')
     root = Path(__file__).resolve().parents[1]
     sdk = Path(os.environ.get('ANDROID_HOME', '/opt/homebrew/share/android-commandlinetools'))
     adb = [str(sdk / 'platform-tools/adb'), '-s', args.serial]
@@ -54,7 +57,7 @@ def main():
     with urllib.request.urlopen(urllib.request.Request(args.origin + '/_reset', data=b'', method='POST'), timeout=3):
         pass
     run('logcat', '-c')
-    run('shell', 'am', 'start', '-n', application + '/.MainActivity')
+    run('shell', 'am', 'start', '-n', application + '/.MainActivity', '--ez', 'engageTestMode', str(args.test_mode).lower())
     def tap(label, attribute='text'):
         deadline = time.monotonic() + 15
         while time.monotonic() < deadline:
@@ -87,7 +90,7 @@ def main():
                 before = inspect()
                 if any(n['kind'] in ('burl', 'impression', 'start') for n in before['notices']) or before['measurement']['events']:
                     raise RuntimeError('Rewarded preload triggered playback or measurement')
-                tap('Watch for one demo point')
+                tap('Watch test ad' if args.test_mode else 'Watch for one demo point')
                 break
             if 'EngageSample: Error:' in preload or 'EngageSample: NoFill' in preload:
                 break
@@ -110,6 +113,16 @@ def main():
             return
         if 'FATAL EXCEPTION' in logs or 'EngageSample: Error:' in logs:
             raise RuntimeError('Sample failed before successful display.\n' + logs)
+        if args.test_mode:
+            if state['requests'] or state['notices'] or 'RewardEarned' in logs:
+                raise RuntimeError('Test mode reached the ad server or granted a reward: ' + logs)
+            if 'BreakCompleted' in logs:
+                if logs.count('EngageSample: Displayed') != 1 or logs.count('AdCompleted') != 1:
+                    raise RuntimeError('Expected one sample: ' + logs)
+                print(f'PASS: {args.scenario} test mode completed without live requests or reward')
+                return
+            time.sleep(0.2)
+            continue
         if not expected_terminal and (billing or (args.direct_vast and 'EngageSample: Displayed' in logs)):
             expected_billing = 0 if args.direct_vast else 1
             if len(billing) != expected_billing:

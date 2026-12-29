@@ -22,6 +22,48 @@ import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(RobolectricTestRunner::class)
 class EngageAdBillingTest {
+    @Test fun testModeBypassesBothEndpointsAndNeverCreditsRewardOrBills() {
+        auctionFixture().use { fixture ->
+            val url = fixture.server.url("/live").toString()
+            val verified = AtomicInteger()
+            for (endpoint in listOf(Endpoint.OpenRTB26(url), Endpoint.VastTag(url))) {
+                val config = EngageConfiguration(endpoint, AppMetadata("app", "Demo"), DeviceCategory.MOBILE)
+                assertEquals(false, config.testMode)
+                val renderer = CapturingRenderer()
+                val events = CopyOnWriteArrayList<AdEvent>()
+                val client = EngageClient(RuntimeEnvironment.getApplication(), config.copy(testMode = true))
+                client.rendererFactoryForTesting = { creative, _ ->
+                    assertTrue(creative.burl == null && creative.winNotice == null)
+                    assertTrue(creative.markup.contains("engage-test.mp4") && !creative.markup.contains(url))
+                    assertTrue(creative.markup.contains("omid-verification.js"))
+                    com.engage.ads.core.validateVastMarkup(creative.markup, rewarded = true)
+                    renderer
+                }
+                val reward = RewardVerification("opaque-test-identifier") { verified.incrementAndGet(); true }
+                val ad = client.createRewardedAd(AdRequest("real", AdFormat.REWARDED,
+                    rewardVerification = if (endpoint is Endpoint.OpenRTB26) reward else null), events::add)
+                ad.load(); awaitState(ad.stateProvider(), AdState.READY)
+                ad.display(FrameLayout(RuntimeEnvironment.getApplication()))
+                awaitRenderer(renderer)
+                renderer.callback!!.apply { displayed(); adCompleted(); rewardEarned(); breakCompleted() }
+                awaitState(ad.stateProvider(), AdState.FINISHED)
+                assertEquals(listOf(AdEvent.Loaded, AdEvent.Displayed, AdEvent.AdCompleted, AdEvent.BreakCompleted), events)
+                client.destroy()
+            }
+            assertEquals(0, verified.get())
+            assertEquals(0, fixture.server.requestCount)
+        }
+    }
+
+    @Test fun testModeUsesStaticDisplayAndNativeAssets() {
+        val ads = com.engage.ads.core.TestAds
+        assertTrue(ads.create(bannerRequest()).markup.contains("Test ad"))
+        val native = ads.create(AdRequest("slot", AdFormat.NATIVE, native = NativeRequest(supportsVideo = true))).native!!
+        assertTrue(native.assets.any { it.videoVast?.contains("engage-test.mp4") == true })
+        assertTrue(native.assets.any { it.imageUrl?.endsWith("engage-test.png") == true })
+        assertTrue(native.clickUrl == null && native.impressionTrackers.isEmpty())
+    }
+
     @Test fun preloadNeverDispatchesBillingNotice() {
         auctionFixture().use { fixture ->
             val renderer = CapturingRenderer()

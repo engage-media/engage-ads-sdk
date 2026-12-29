@@ -1,5 +1,7 @@
 # Engage video for Roku
 
+Production is the default. See [built-in test ads](../docs/TEST_MODE.md) to try playback with `testMode` enabled.
+
 This is a **BrightScript preview** for a SceneGraph app using the [Roku Advertising Framework](https://developer.roku.com/dev/docs/integrating-roku-advertising-framework) (RAF). It supports one client-side in-stream video ad at a scheduled break, through OpenRTB 2.6 or a direct VAST URL. Use a Roku-specific app ID and listing supplied by your publisher. Confirm registration and demand for Roku before routing live inventory.
 
 ## Install
@@ -8,7 +10,7 @@ Run this command from the Roku app directory to download the [single BrightScrip
 
 ```sh
 mkdir -p source
-curl -fsSL "https://raw.githubusercontent.com/engage-media/engage-ads-sdk/sdk-packages/roku/engage-ads-roku-2.0.0-alpha.3.brs" -o source/EngageAds.brs
+curl -fsSL "https://raw.githubusercontent.com/engage-media/engage-ads-sdk/sdk-packages/roku/engage-ads-roku-2.0.0-alpha.4.brs" -o source/EngageAds.brs
 ```
 
 Add `roku_ads_lib` to the existing manifest entry, preserving other libraries.

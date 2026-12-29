@@ -7,7 +7,8 @@ import UIKit
     private var session: EngageTVInstreamAd?
     private lazy var client: EngageClient = {
         let value = ProcessInfo.processInfo.environment["ENGAGE_AD_ENDPOINT"] ?? Bundle.main.object(forInfoDictionaryKey: "EngageAdsEndpoint") as? String ?? "http://127.0.0.1:8787/openrtb/2.6/pod"
-        return EngageClient(configuration: .television(endpoint: .openRTB26(url: URL(string: value)!), app: AppMetadata(bundle: Bundle.main.bundleIdentifier ?? "com.engage.example.tv")))
+        let testMode = ProcessInfo.processInfo.environment["ENGAGE_TEST_MODE"] == "1"
+        return EngageClient(configuration: .television(endpoint: .openRTB26(url: URL(string: value)!), app: AppMetadata(bundle: Bundle.main.bundleIdentifier ?? "com.engage.example.tv"), testMode: testMode))
     }()
     override func viewDidLoad() {
         super.viewDidLoad(); view.backgroundColor = .black; status.textColor = .white; status.numberOfLines = 0; status.text = "Set ENGAGE_AD_ENDPOINT, then load an instream pod."

@@ -28,6 +28,8 @@ def check(device, bundle, origin, mode, scenario):
         pass
     env = dict(os.environ, SIMCTL_CHILD_ENGAGE_VIDEO_TEST=mode,
                SIMCTL_CHILD_ENGAGE_AD_ENDPOINT=origin + '/openrtb/2.6/' + scenario)
+    if scenario == 'test-mode':
+        env['SIMCTL_CHILD_ENGAGE_TEST_MODE'] = '1'
     with tempfile.TemporaryDirectory() as tmp:
         output = Path(tmp) / 'app.log'
         with output.open('wb') as log:
@@ -54,11 +56,12 @@ def check(device, bundle, origin, mode, scenario):
                 state = inspect()
                 notices = state['notices']
                 if scenario.startswith('omid-'):
+                    print('OMID scripts', len(state['measurement']['scriptRequests']), 'events',
+                          [(x['id'], x['event']) for x in state['measurement']['events']], flush=True)
                     if scenario == 'omid-failure':
                         check_failed_resource(state['measurement'])
                     elif mode != 'pod':
                         check_sessions(state['measurement'], 1)
-                    print('OMID', [(x['id'], x['event']) for x in state['measurement']['events']], flush=True)
                 for line in output.read_text(errors='replace').splitlines():
                     if line.startswith("EngageVideo error"):
                         print(line, flush=True)
@@ -73,6 +76,11 @@ def check(device, bundle, origin, mode, scenario):
     billing = sum(n['kind'] == 'burl' for n in notices)
     completions = [n['id'] for n in notices if n['kind'] == 'complete']
     print(mode, scenario, events, 'billing', billing, 'complete', completions, flush=True)
+    if scenario == 'test-mode':
+        expected = ([] if mode == 'pod' else ['ready']) + ['loaded', 'displayed', 'adCompleted', 'breakCompleted']
+        if events != expected or state['requests'] or notices:
+            raise RuntimeError('Test mode must play one sample without an auction, billing or reward')
+        return
     if mode == 'pod':
         expected = ['loaded', 'displayed', 'adCompleted', 'loaded', 'adCompleted', 'breakCompleted']
         trackers = ['pod-1', 'pod-2']
@@ -98,6 +106,7 @@ def check(device, bundle, origin, mode, scenario):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--app', type=Path, required=True)
+    parser.add_argument('--test-mode-only', action='store_true')
     parser.add_argument('--device', help='Existing dedicated test device, left booted')
     args = parser.parse_args()
     tv = args.app.name == 'EngageTVExample.app'
@@ -120,6 +129,9 @@ def main():
             ('reward', 'rewarded'), ('reward', 'rewarded?media=hls'), ('reject', 'pod'),
             ('destroy', 'rewarded'), ('hide', 'rewarded'), ('cancel', 'rewarded'),
             ('verified', 'rewarded'), ('denied', 'rewarded'), ('reward', 'omid-inline'), ('reward', 'omid-failure')]
+        check(device, bundle, origin, 'pod' if tv else 'verified', 'test-mode')
+        if args.test_mode_only:
+            return
         for mode, scenario in cases:
             check(device, bundle, origin, mode, scenario)
     finally:

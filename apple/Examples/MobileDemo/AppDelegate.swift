@@ -13,7 +13,8 @@ import UIKit
     private var points = 0
     private lazy var client: EngageClient = {
         let value = ProcessInfo.processInfo.environment["ENGAGE_AD_ENDPOINT"] ?? Bundle.main.object(forInfoDictionaryKey: "EngageAdsEndpoint") as? String ?? "http://127.0.0.1:8787/openrtb/2.6/auto"
-        return EngageClient(configuration: .mobile(endpoint: .openRTB26(url: URL(string: value)!), app: AppMetadata(bundle: Bundle.main.bundleIdentifier ?? "com.engage.example.mobile")))
+        let testMode = ProcessInfo.processInfo.environment["ENGAGE_TEST_MODE"] == "1"
+        return EngageClient(configuration: .mobile(endpoint: .openRTB26(url: URL(string: value)!), app: AppMetadata(bundle: Bundle.main.bundleIdentifier ?? "com.engage.example.mobile"), testMode: testMode))
     }()
 
     override func viewDidLoad() {
@@ -75,7 +76,12 @@ import UIKit
                 guard !Task.isCancelled else { creative.destroy(); return }
                 rewarded = try EngageRewardedAd(creative: creative, contentPlayer: nil, adContainer: videoHost,
                                                 viewController: self, eventHandler: handleEvent)
-                status.text = "Ready. Watch the full ad to earn one demo point."
+                if creative.testMode {
+                    status.text = "Ready. Test ads do not award points."
+                    watchButton.setTitle("Watch test ad", for: .normal)
+                } else {
+                    status.text = "Ready. Watch the full ad to earn one demo point."
+                }
                 watchButton.isEnabled = true
                 #if DEBUG
                 if ProcessInfo.processInfo.environment["ENGAGE_VIDEO_TEST"] != nil {

@@ -29,9 +29,10 @@ class MainActivity : Activity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        val testMode = BuildConfig.DEBUG && intent.getBooleanExtra("engageTestMode", false)
         val app = AppMetadata(packageName, "Engage Mobile Sample")
-        auctionClient = EngageMobile.create(this, EngageConfiguration(Endpoint.OpenRTB26(BuildConfig.ENGAGE_OPENRTB_ENDPOINT), app))
-        videoClient = EngageMobile.create(this, EngageConfiguration(sampleEndpoint(BuildConfig.ENGAGE_VIDEO_PROTOCOL, BuildConfig.ENGAGE_VIDEO_ENDPOINT), app))
+        auctionClient = EngageMobile.create(this, EngageConfiguration(Endpoint.OpenRTB26(BuildConfig.ENGAGE_OPENRTB_ENDPOINT), app, testMode = testMode))
+        videoClient = EngageMobile.create(this, EngageConfiguration(sampleEndpoint(BuildConfig.ENGAGE_VIDEO_PROTOCOL, BuildConfig.ENGAGE_VIDEO_ENDPOINT), app, testMode = testMode))
         val root = buildUi()
         applySystemInsets(root)
         setContentView(root)
@@ -105,7 +106,7 @@ class MainActivity : Activity() {
             updateStatus(event.safeLabel())
             when (event) {
                 AdEvent.Loaded -> {
-                    rewardButton.text = "Watch for one demo point"
+                    rewardButton.text = if (auctionClient.configuration.testMode) "Watch test ad" else "Watch for one demo point"
                     rewardButton.isEnabled = true
                 }
                 AdEvent.RewardEarned -> points++

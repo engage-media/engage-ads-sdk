@@ -53,7 +53,7 @@ internal class OpenRtbRequestBuilder(
         return WireRequest(requestId, impId, root.toString())
     }
 
-    private fun validate(request: AdRequest) {
+    internal fun validate(request: AdRequest) {
         if (configuration.deviceCategory == DeviceCategory.TV && request.format != AdFormat.INSTREAM) {
             throw EngageError(EngageError.Code.INVALID_REQUEST, "TV supports instream requests only")
         }

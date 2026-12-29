@@ -50,11 +50,11 @@ public extension EngageConfiguration {
     @MainActor
     static func television(endpoint: Endpoint, app: AppMetadata, device: DeviceMetadata? = nil,
                            requestTimeout: TimeInterval = 5, creativeTimeout: TimeInterval = 15,
-                           diagnostics: Diagnostics = .disabled) -> EngageConfiguration {
+                           diagnostics: Diagnostics = .disabled, testMode: Bool = false) -> EngageConfiguration {
         let detected = DeviceMetadata(operatingSystem: "tvOS", operatingSystemVersion: UIDevice.current.systemVersion,
                                       make: "Apple", model: UIDevice.current.model)
         return EngageConfiguration(endpoint: endpoint, app: app, deviceCategory: .tv, device: device ?? detected,
-                                   requestTimeout: requestTimeout, creativeTimeout: creativeTimeout, diagnostics: diagnostics)
+                                   requestTimeout: requestTimeout, creativeTimeout: creativeTimeout, diagnostics: diagnostics, testMode: testMode)
     }
 }
 

@@ -278,6 +278,19 @@ sub EngageRokuTracking(state = invalid as dynamic, eventType = invalid as dynami
     end if
 end sub
 
+' Construct the test pod directly. GetAds could request network backfill on parse failure.
+function EngageRokuTestPods() as object
+    base = "https://cdn.jsdelivr.net/gh/engage-media/engage-ads-sdk@c715e557f4aa78691143cf482793c2c516aa8cba/contracts/fixtures/media/"
+    stream = {url: base + "engage-test.mp4", bitrate: 57, width: 1280, height: 720, mimeType: "video/mp4"}
+    tracking = [
+        {event: "Impression", url: base + "event.png?impression", triggered: false}
+        {event: "Complete", url: base + "event.png?complete", triggered: false}
+    ]
+    ad = {duration: 8.0, streamFormat: "mp4", adServer: "Engage Test", adId: "engage-test",
+        adTitle: "Test ad", streams: [stream], tracking: tracking}
+    return [{viewed: false, renderSequence: "preroll", duration: 8.0, tracking: [], ads: [ad]}]
+end function
+
 function EngageRokuRun(options as object, view as object, raf as object, requestId as string, impId as string, send as function) as object
     failure = {status: "error", resumeContent: true, displayed: false}
     noFill = {status: "noFill", resumeContent: true, displayed: false}
@@ -286,11 +299,18 @@ function EngageRokuRun(options as object, view as object, raf as object, request
     result = failure
     installed = false
     try
-        if not EngageRokuHttps(options.endpoint) then return failure
+        testMode = false
+        if options.DoesExist("testMode")
+            if EngageRokuBit(options.testMode) = invalid then return failure
+            testMode = options.testMode
+        end if
+        if not testMode and not EngageRokuHttps(options.endpoint) then return failure
         protocol = EngageRokuText(options.protocol)
         timer = CreateObject("roTimespan")
         bid = invalid
-        if protocol = "openrtb26" or protocol = ""
+        if testMode
+            pods = EngageRokuTestPods()
+        else if protocol = "openrtb26" or protocol = ""
             request = EngageRokuRequest(options, requestId, impId)
             if request = invalid then return failure
             response = send(options.endpoint, FormatJson(request), false)
@@ -309,15 +329,18 @@ function EngageRokuRun(options as object, view as object, raf as object, request
         else
             return failure
         end if
-        if markup = invalid then return failure
-        if markup = "" then return noFill
-        validation = EngageRokuVast(markup)
-        if validation = "noFill" then return noFill
-        if validation <> "ready" then return failure
-        if not WriteAsciiFile(file, markup) then return failure
-        installed = true
+        if not testMode
+            if markup = invalid then return failure
+            if markup = "" then return noFill
+            validation = EngageRokuVast(markup)
+            if validation = "noFill" then return noFill
+            if validation <> "ready" then return failure
+            if not WriteAsciiFile(file, markup) then return failure
+            installed = true
+        end if
         privacy = EngageRokuPrivacy(options)
-        content = EngageRokuContent(options.contentMetadata)
+        content = {}
+        if not testMode then content = EngageRokuContent(options.contentMetadata)
         raf.SetAdPrefs(false, 1)
         raf.SetLimitAdTracking(true)
         raf.SetContentId(EngageRokuText(content.id))
@@ -328,8 +351,10 @@ function EngageRokuRun(options as object, view as object, raf as object, request
             raf.SetContentLength()
         end if
         raf.SetTrackingCallback(EngageRokuTracking, state)
-        raf.SetAdUrl(file)
-        pods = raf.GetAds()
+        if not testMode
+            raf.SetAdUrl(file)
+            pods = raf.GetAds()
+        end if
         result = EngageRokuRender(raf, view, pods, state, timer, bid)
     catch err
         result = failure

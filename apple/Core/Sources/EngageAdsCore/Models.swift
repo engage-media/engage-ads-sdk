@@ -89,6 +89,8 @@ public struct EngageConfiguration: Sendable {
     public let endpoint: Endpoint
     public let app: AppMetadata
     public let deviceCategory: DeviceCategory
+    /// Render non-billable SDK samples without sending auctions or awarding currency.
+    public let testMode: Bool
     public let openRTBDeviceType: Int
     public let device: DeviceMetadata
     public let requestTimeout: TimeInterval
@@ -100,7 +102,8 @@ public struct EngageConfiguration: Sendable {
     public init(endpoint: Endpoint, app: AppMetadata, deviceCategory: DeviceCategory, device: DeviceMetadata = DeviceMetadata(),
                 requestTimeout: TimeInterval = 5, creativeTimeout: TimeInterval = 15,
                 diagnostics: Diagnostics = .disabled, measurementBackend: (any MeasurementBackend)? = nil,
-                mobileDeviceType: MobileDeviceType = .phone) {
+                mobileDeviceType: MobileDeviceType = .phone, testMode: Bool = false) {
+        self.testMode = testMode
         self.openRTBDeviceType = deviceCategory == .tv ? 3 : mobileDeviceType.rawValue
         self.endpoint = endpoint; self.app = app; self.deviceCategory = deviceCategory; self.device = device
         // This initializer is intentionally nonthrowing. Invalid host configuration must not
@@ -108,14 +111,14 @@ public struct EngageConfiguration: Sendable {
         self.requestTimeout = Self.safeTimeout(requestTimeout, default: 5)
         self.creativeTimeout = Self.safeTimeout(creativeTimeout, default: 15)
         self.diagnostics = diagnostics
-        let snapshot = try? measurementBackend?.capabilitySnapshot()
+        let snapshot = testMode ? nil : try? measurementBackend?.capabilitySnapshot()
         if let snapshot, snapshot.isUsable {
             self.measurementBackend = measurementBackend
             self.measurementCapabilities = snapshot
         } else {
             self.measurementBackend = nil
             self.measurementCapabilities = nil
-            if measurementBackend != nil {
+            if !testMode && measurementBackend != nil {
                 diagnostics.emit(.warning, "measurement_backend_unavailable", "Measurement backend is not ready")
             }
         }

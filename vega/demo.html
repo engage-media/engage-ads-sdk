@@ -55,7 +55,7 @@
     if (ad && ad.state !== 'ended') return;
     ad = createTvBreak({container: document.querySelector('#ads'), content: document.querySelector('video'),
       app: {bundle: 'com.engage.example.vegatv', name: 'Engage TV'}, placementId: 'sample-tv-pod',
-      maxBitrateKbps: 155, onImaError: code => report('ima' + code),
+      testMode: scenario === 'test-mode', maxBitrateKbps: 155, onImaError: code => report('ima' + code),
       endpoint: external ? samples[scenario] + Date.now() : new URL(route, location.origin).href,
       protocol: external || route.startsWith('vast/') ? 'vast' : 'openrtb26', onEvent});
     output.textContent = 'Loading';
