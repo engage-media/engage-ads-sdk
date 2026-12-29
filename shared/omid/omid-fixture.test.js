@@ -8,7 +8,7 @@ const vm = require('node:vm');
 
 const reporter = fs.readFileSync(path.join(__dirname, 'fixture-reporter.js'), 'utf8');
 
-function execute(supported) {
+function execute(supported, server = 'http://127.0.0.1:8787') {
   const posts = [];
   const listeners = {};
   let observer;
@@ -22,7 +22,7 @@ function execute(supported) {
     OmidVerificationClient: { '1.6.10-fixture': VerificationClient },
     fetch(url, options) { posts.push({ url, options, body: JSON.parse(options.body) }); return Promise.resolve(); }
   };
-  vm.runInNewContext(reporter, { window, globalThis: window });
+  vm.runInNewContext(reporter.replaceAll('{{BASE_URL}}', server), { window, globalThis: window });
   return { posts, listeners, observer: () => observer, vendor: () => vendor };
 }
 
@@ -90,4 +90,12 @@ test('generated official client reports unsupported without an OMID service and 
   assert.deepEqual(Object.keys(context.OmidVerificationClient), ['1.6.10-iab564']);
   assert.deepEqual(posts.map(item => item.body.kind), ['isSupported']);
   assert.equal(posts[0].body.detail.supported, false);
+});
+
+test('static test mode observes OM without posting to the host or a collector', () => {
+  const fixture = execute(true, '{{BASE_URL}}');
+  fixture.observer()({type: 'sessionStart'});
+  fixture.listeners.impression({type: 'impression'});
+  fixture.observer()({type: 'sessionFinish'});
+  assert.deepEqual(fixture.posts, []);
 });
