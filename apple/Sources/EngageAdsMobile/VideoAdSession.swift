@@ -165,7 +165,9 @@ public final class EngageVideoAdSession: NSObject, @preconcurrency IMAAdsLoaderD
             handler?(.adCompleted)
             guard active, rewarded, rewardEligible, !rewardSent, validateRewardVisibility() else { return }
             rewardEligible = false
-            if creative.rewardVerification == nil { sendReward() }
+            if creative.testMode {
+                creative.recordVideoEvent("test_reward_completed")
+            } else if creative.rewardVerification == nil { sendReward() }
         case .ALL_ADS_COMPLETED:
             guard displayStarted else { fail(.rendering("IMA completed without starting playback")); return }
             if rewarded, !creativeCompleted { fail(.rendering("Rewarded video did not complete")); return }

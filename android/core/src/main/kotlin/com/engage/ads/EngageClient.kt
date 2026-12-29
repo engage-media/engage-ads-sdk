@@ -32,7 +32,7 @@ class EngageClient(
         if (configuration.deviceCategory == DeviceCategory.AUTO) this.context.detectDeviceCategory(fireTv)
         else configuration.deviceCategory
     )
-    private val measurement = OpenMeasurementCoordinator.snapshot(this.configuration.measurementBackend, this.configuration.diagnostics)
+    private val measurement = OpenMeasurementCoordinator.snapshot(this.configuration.measurementBackend.takeUnless { this.configuration.testMode }, this.configuration.diagnostics)
     private val privacy = AtomicReference(PrivacySettings())
     private val transport = HttpTransport(this.configuration.requestTimeoutMillis, this.configuration.diagnostics)
     private val requestBuilder = OpenRtbRequestBuilder(this.configuration, System.getProperty("http.agent").orEmpty(), measurement)
@@ -158,8 +158,14 @@ class EngageAd internal constructor(
         val privacySnapshot = privacyProvider()
         scope.launch {
             try {
-                val effectivePrivacy = if (fireTv) context.fireTvPrivacy(privacySnapshot) else privacySnapshot
-                val loaded = loadCreative(snapshot, effectivePrivacy)
+                val loaded = if (configuration.testMode) {
+                    requestBuilder.validate(snapshot)
+                    diagnose(DiagnosticEvent.Level.INFO, "test_ad_loaded", mapOf("format" to snapshot.format.name.lowercase()))
+                    TestAds.create(snapshot)
+                } else {
+                    val effectivePrivacy = if (fireTv) context.fireTvPrivacy(privacySnapshot) else privacySnapshot
+                    loadCreative(snapshot, effectivePrivacy)
+                }
                 if (!isCurrent(currentGeneration)) return@launch
                 creative = loaded
                 mutableState.set(AdState.READY)
@@ -311,7 +317,7 @@ class EngageAd internal constructor(
                 failed(EngageError(EngageError.Code.RENDER, "Break ended before visible playback"))
                 return
             }
-            val verification = request.rewardVerification
+            val verification = request.rewardVerification.takeUnless { configuration.testMode }
             if (request.format == AdFormat.REWARDED && !completionEligibleForReward.get()) {
                 failed(EngageError(EngageError.Code.RENDER, "Rewarded video did not complete"))
                 return
@@ -359,7 +365,9 @@ class EngageAd internal constructor(
         override fun rewardEarned() {
             if (isDisplaying(expectedGeneration) && displayedSent.get() && singleCreativeCompletionSent.get() &&
                 request.format == AdFormat.REWARDED && completionEligibleForReward.compareAndSet(false, true)) {
-                if (request.rewardVerification == null) deliver(AdEvent.RewardEarned, expectedGeneration)
+                if (configuration.testMode) {
+                    diagnose(DiagnosticEvent.Level.INFO, "test_reward_completed", emptyMap())
+                } else if (request.rewardVerification == null) deliver(AdEvent.RewardEarned, expectedGeneration)
             }
         }
         override fun failed(error: Throwable) {

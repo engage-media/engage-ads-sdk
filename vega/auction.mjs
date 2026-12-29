@@ -158,10 +158,31 @@ export function winner(response, request) {
     bill: bid.burl == null ? null : url(bid.burl), expires: bid.exp == null ? Infinity : Date.now() + bid.exp * 1000};
 }
 
+// Static test-media-v1. No publisher input is interpolated into the sample.
+const testBase = 'https://cdn.jsdelivr.net/gh/engage-media/engage-ads-sdk@c715e557f4aa78691143cf482793c2c516aa8cba/contracts/fixtures';
+const testVideo = `<VAST version="4.2" xmlns="http://www.iab.com/VAST"><Ad id="engage-test"><InLine>
+<AdSystem version="1.0">Engage Test</AdSystem><AdTitle>Test ad</AdTitle>
+<Impression>${testBase}/media/event.png?impression</Impression>
+<AdServingId>engage-test</AdServingId>
+<AdVerifications><Verification vendor="engage-fixture">
+<JavaScriptResource apiFramework="omid" browserOptional="true">${testBase}/verification/omid-verification.js</JavaScriptResource>
+<VerificationParameters>mode=test</VerificationParameters>
+</Verification></AdVerifications>
+<Creatives><Creative id="test"><UniversalAdId idRegistry="unknown">engage-test</UniversalAdId>
+<Linear><Duration>00:00:08</Duration><TrackingEvents>
+<Tracking event="start">${testBase}/media/event.png?start</Tracking>
+<Tracking event="complete">${testBase}/media/event.png?complete</Tracking>
+</TrackingEvents><MediaFiles>
+<MediaFile delivery="progressive" type="video/mp4" width="1280" height="720">${testBase}/media/engage-test.mp4</MediaFile>
+</MediaFiles></Linear></Creative></Creatives></InLine></Ad></VAST>`;
+
 export async function loadVideo(options, signal) {
-  const {endpoint, protocol = 'openrtb26'} = options;
+  const {endpoint, protocol = 'openrtb26', testMode = false} = options;
+  if (typeof testMode !== 'boolean') throw new TypeError('testMode must be a boolean');
   let ad;
-  if (protocol === 'vast') {
+  if (testMode) {
+    ad = {markup: testVideo, expires: Infinity, win: null, bill: null};
+  } else if (protocol === 'vast') {
     ad = {markup: await read(vastTag(endpoint, options.contentMetadata), MiB, signal), expires: Infinity};
     if (!ad.markup?.trim()) return null;
   } else if (protocol === 'openrtb26') {

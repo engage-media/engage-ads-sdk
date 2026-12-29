@@ -47,7 +47,15 @@ data class EngageConfiguration(
     val creativeTimeoutMillis: Long = 15_000,
     val diagnostics: DiagnosticListener = DiagnosticListener.NONE,
     val measurementBackend: OpenMeasurementBackend? = null,
+    /** Render non-billable samples without sending an auction or awarding currency. */
+    val testMode: Boolean = false,
 ) {
+    // Preserve the original full Java constructor.
+    constructor(endpoint: Endpoint, app: AppMetadata, deviceCategory: DeviceCategory,
+                requestTimeoutMillis: Long, creativeTimeoutMillis: Long, diagnostics: DiagnosticListener,
+                measurementBackend: OpenMeasurementBackend?) : this(endpoint, app, deviceCategory,
+        requestTimeoutMillis, creativeTimeoutMillis, diagnostics, measurementBackend, false)
+
     init {
         require(requestTimeoutMillis > 0) { "requestTimeoutMillis must be positive" }
         require(creativeTimeoutMillis > 0) { "creativeTimeoutMillis must be positive" }

@@ -23,9 +23,10 @@ class MainActivity : Activity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        val testMode = BuildConfig.DEBUG && intent.getBooleanExtra("engageTestMode", false)
         client = EngageTv.create(this, EngageConfiguration(
             endpoint = sampleEndpoint(BuildConfig.ENGAGE_POD_PROTOCOL, BuildConfig.ENGAGE_POD_ENDPOINT),
-            app = AppMetadata(packageName, "Engage TV Sample"),
+            app = AppMetadata(packageName, "Engage TV Sample"), testMode = testMode,
         ))
         status = TextView(this).apply { text = "Press Load ad pod"; gravity = Gravity.CENTER }
         slot = FrameLayout(this).apply { setBackgroundColor(0xff202020.toInt()) }

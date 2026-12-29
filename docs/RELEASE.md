@@ -4,12 +4,12 @@ Android, Vega and the Roku BrightScript preview ship together under `sdk-v<versi
 
 ## Release Android, Vega and Roku
 
-1. Update `android/build.gradle.kts` and `vega/package.json` to the same version. Update the public install examples, including the fixture tag in the Fire TV guide. Use a stable version or a numbered preview such as `2.0.0-alpha.3`.
+1. Update `android/build.gradle.kts` and `vega/package.json` to the same version. Update the public install examples, including the fixture tag in the Fire TV guide. Use a stable version or a numbered preview such as `2.0.0-alpha.4`.
 2. Complete verification below and merge the reviewed change into `main`. A merge alone leaves published packages unchanged.
 3. Tag the reviewed commit on `main` and push the tag. For example, for an alpha, run the following from the reviewed commit.
 
 ```sh
-version=2.0.0-alpha.3
+version=2.0.0-alpha.4
 git tag -a "sdk-v$version" -m "Engage Android, Vega and Roku $version"
 git push origin "sdk-v$version"
 ```

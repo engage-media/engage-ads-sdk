@@ -3,6 +3,7 @@ import Foundation
 public final class LoadedCreative: @unchecked Sendable {
     public let markup: String
     public let kind: CreativeKind
+    public let testMode: Bool
     public let format: AdFormat
     public let requestID: String
     public let bidID: String?
@@ -45,7 +46,8 @@ public final class LoadedCreative: @unchecked Sendable {
     init(markup: String, kind: CreativeKind, format: AdFormat, requestID: String, bidID: String?, billingURL: URL?,
          expiry: Date?, native: NativePayload?, transport: any HTTPTransport, timeout: TimeInterval, creativeTimeout: TimeInterval,
          diagnostics: Diagnostics, measurementBackend: (any MeasurementBackend)?,
-         measurementCapabilities: MeasurementCapabilities?, rewardVerification: RewardVerification? = nil) {
+         measurementCapabilities: MeasurementCapabilities?, rewardVerification: RewardVerification? = nil, testMode: Bool = false) {
+        self.testMode = testMode
         self.rewardVerification = rewardVerification
         self.markup = markup; self.kind = kind; self.format = format; self.requestID = requestID; self.bidID = bidID
         self.billingURL = billingURL; self.expiry = expiry; self.native = native
@@ -240,6 +242,7 @@ public final class EngageClient: @unchecked Sendable {
     public func load(_ request: AdRequest) async throws -> LoadedCreative {
         let started = DispatchTime.now().uptimeNanoseconds
         let endpoint = switch configuration.endpoint {
+        case _ where configuration.testMode: "test"
         case .openRTB26: "openrtb26"
         case .vastTag: "vast"
         }
@@ -271,6 +274,9 @@ public final class EngageClient: @unchecked Sendable {
         }
         let result: LoadedCreative
         switch configuration.endpoint {
+        case _ where configuration.testMode:
+            try Task.checkCancellation()
+            result = try TestAds.make(request, configuration: configuration, transport: transport)
         case .openRTB26(let url, let headers):
             let built = try OpenRTBRequestBuilder.build(configuration: configuration, privacy: snapshot, request: request)
             guard built.body.count <= Self.maximumRequestBytes else {

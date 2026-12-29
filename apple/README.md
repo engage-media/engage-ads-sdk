@@ -1,5 +1,7 @@
 # Engage Ads SDK v2 for Apple platforms
 
+Production is the default. See [built-in test ads](../docs/TEST_MODE.md) to try playback with `testMode` enabled.
+
 `EngageAdsMobile` supports iOS 15 and newer. `EngageAdsTV` supports tvOS 15 and newer and accepts instream requests only. Both products export the Foundation models in `EngageAdsCore` and use the official Google IMA binary packages pinned by the root manifest.
 
 Use `EngageConfiguration.mobile` to detect iPhone or iPad and `EngageConfiguration.television` for Apple TV. See [device reporting and overrides](../contracts/SDK_V2.md#device-type).

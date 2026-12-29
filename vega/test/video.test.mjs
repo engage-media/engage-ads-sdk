@@ -85,6 +85,7 @@ test('two IMA creatives share a bill, release once and resume playing content', 
   const server = await listen();
   t.after(() => server.close());
   const events = [], callbacks = new Map();
+  let lastMarkup;
   const globals = {
     window: new EventTarget(), document: Object.assign(new EventTarget(), {hidden: false}),
     innerWidth: 1280, innerHeight: 720, getComputedStyle: () => ({visibility: 'visible', opacity: 1}),
@@ -106,6 +107,7 @@ test('two IMA creatives share a bill, release once and resume playing content', 
       AdsLoader: class {
         addEventListener(name, listener) { this[name] = listener; }
         requestAds(request) {
+          lastMarkup = request.adsResponse;
           assert.match(request.adsResponse, /<AdVerifications>/);
           assert.match(request.adsResponse, /omid-verification[.]js/);
           this.loaded({getAdsManager: () => manager});
@@ -140,6 +142,23 @@ test('two IMA creatives share a bill, release once and resume playing content', 
   assert.equal(resumes, 1);
   for (let i = 0; i < 100 && server.state.notices.length < 2; i++) await new Promise(resolve => setTimeout(resolve, 10));
   assert.deepEqual(server.state.notices.map(n => n.kind).sort(), ['burl', 'nurl']);
+
+  // Reuse the simulated player to check test mode against both live endpoint types.
+  const attempted = [];
+  t.mock.method(globalThis, 'fetch', async target => { attempted.push(target); throw new Error('Live request'); });
+  for (const protocol of ['openrtb26', 'vast']) {
+    const sampleEvents = [];
+    const ad = createTvBreak({...options, container, content, onEvent: e => sampleEvents.push(e),
+      endpoint: server.origin + '/private', protocol, testMode: true});
+    assert.ok(await ad.load());
+    ad.display();
+    assert.match(lastMarkup, /engage-test[.]mp4/);
+    assert.doesNotMatch(lastMarkup, /private|tv[.]demo/);
+    for (const type of ['STARTED', 'COMPLETE', 'ALL_ADS_COMPLETED']) callbacks.get(type)();
+    assert.deepEqual(sampleEvents, ['loaded', 'displayed', 'adCompleted', 'breakCompleted']);
+  }
+  await assert.rejects(loadVideo({testMode:'true', endpoint:server.origin}, new AbortController().signal), /boolean/);
+  assert.deepEqual(attempted, []);
 });
 
 test('SDK shares the IMA download, isolates cancellation and retries a failed load', async t => {
