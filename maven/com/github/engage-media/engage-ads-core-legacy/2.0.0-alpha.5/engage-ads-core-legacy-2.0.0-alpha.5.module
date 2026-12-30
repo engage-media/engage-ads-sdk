@@ -1,0 +1,187 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.github.engage-media",
+    "module": "engage-ads-core-legacy",
+    "version": "2.0.0-alpha.5",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "8.9"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-coroutines-android",
+          "version": {
+            "requires": "1.9.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.0.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "engage-ads-core-legacy-2.0.0-alpha.5.aar",
+          "url": "engage-ads-core-legacy-2.0.0-alpha.5.aar",
+          "size": 364608,
+          "sha512": "b347da8cf285f3e3a3514640734721ee77e057ccb1b46a52d145f3939e0d68e1245492a3ff181513ab21fd26513c5b99c15c2a8f8f87c978eb4bed819580ba34",
+          "sha256": "57a9d51cdb79c4635449aaf5fddb5df64ed080fd1a36dc68fda2171276d4c551",
+          "sha1": "693c3356eb3541f5ba08f274325754c919801a9f",
+          "md5": "a21be254e90b6b93a4cbe3fd1e61b91d"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "com.squareup.okhttp3",
+          "module": "okhttp",
+          "version": {
+            "requires": "4.12.0"
+          }
+        },
+        {
+          "group": "androidx.core",
+          "module": "core-ktx",
+          "version": {
+            "requires": "1.15.0"
+          }
+        },
+        {
+          "group": "androidx.media3",
+          "module": "media3-exoplayer",
+          "version": {
+            "requires": "1.5.1"
+          }
+        },
+        {
+          "group": "androidx.media3",
+          "module": "media3-exoplayer-hls",
+          "version": {
+            "requires": "1.5.1"
+          }
+        },
+        {
+          "group": "androidx.media3",
+          "module": "media3-ui",
+          "version": {
+            "requires": "1.5.1"
+          }
+        },
+        {
+          "group": "com.squareup.okhttp3",
+          "module": "okhttp-tls",
+          "version": {
+            "requires": "4.12.0"
+          }
+        },
+        {
+          "group": "com.github.bumptech.glide",
+          "module": "glide",
+          "version": {
+            "requires": "4.16.0"
+          }
+        },
+        {
+          "group": "com.google.ads.interactivemedia.v3",
+          "module": "interactivemedia",
+          "version": {
+            "strictly": "3.37.0",
+            "requires": "3.37.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-coroutines-android",
+          "version": {
+            "requires": "1.9.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.0.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "engage-ads-core-legacy-2.0.0-alpha.5.aar",
+          "url": "engage-ads-core-legacy-2.0.0-alpha.5.aar",
+          "size": 364608,
+          "sha512": "b347da8cf285f3e3a3514640734721ee77e057ccb1b46a52d145f3939e0d68e1245492a3ff181513ab21fd26513c5b99c15c2a8f8f87c978eb4bed819580ba34",
+          "sha256": "57a9d51cdb79c4635449aaf5fddb5df64ed080fd1a36dc68fda2171276d4c551",
+          "sha1": "693c3356eb3541f5ba08f274325754c919801a9f",
+          "md5": "a21be254e90b6b93a4cbe3fd1e61b91d"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "engage-ads-core-legacy-2.0.0-alpha.5-sources.jar",
+          "url": "engage-ads-core-legacy-2.0.0-alpha.5-sources.jar",
+          "size": 55317,
+          "sha512": "665dff4ce6a10338806468456b50f1e7e72a90b216d73d85ed2f0672cd0e84405f843ba672ecec57f4a96e2e9de11a242ac27a36b3b70aae3eb49d2410fc1f04",
+          "sha256": "30ef963e28da013fee549c96a79b47b2ac0d3f6caa2e696c04e23c359a7e31cb",
+          "sha1": "48245f6f31add802846441f758976023b22cf4b3",
+          "md5": "7f7d5708fedc49be6df8ab3b8204bc5f"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseJavaDocPublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "engage-ads-core-legacy-2.0.0-alpha.5-javadoc.jar",
+          "url": "engage-ads-core-legacy-2.0.0-alpha.5-javadoc.jar",
+          "size": 505099,
+          "sha512": "1836057ecbe64e433a2b8251ccb589dfb84549b9de876167b68fbe6186e40903fc5c07369b23e2e857e42e95fdc4fdf54d2819023a74a6773e91632ebf045fda",
+          "sha256": "b0ca7f7962a50110fda191002103e2ed3e7e0fe5e339ef193ef63795bb8db408",
+          "sha1": "d898d14b392f046b62efc0b01580eb659d4bbd78",
+          "md5": "91050112b56000e24b90ee9182d06b50"
+        }
+      ]
+    }
+  ]
+}

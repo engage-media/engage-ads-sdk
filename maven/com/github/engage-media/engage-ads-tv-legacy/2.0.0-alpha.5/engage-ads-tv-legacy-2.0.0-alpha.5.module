@@ -1,0 +1,130 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.github.engage-media",
+    "module": "engage-ads-tv-legacy",
+    "version": "2.0.0-alpha.5",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "8.9"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "com.github.engage-media",
+          "module": "engage-ads-core-legacy",
+          "version": {
+            "requires": "2.0.0-alpha.5"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.0.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "engage-ads-tv-legacy-2.0.0-alpha.5.aar",
+          "url": "engage-ads-tv-legacy-2.0.0-alpha.5.aar",
+          "size": 2240,
+          "sha512": "4c4e94acebba3b11d9aaf7623310b631807e26b46e8cc508cbc1f917c5cff4b176746c8cc94a9757b49e459427378112c2b31c70cd3bf734f32e4f909fe78839",
+          "sha256": "58ce961ef9abc2f103203de6cce8fb3cdd9a3d385505f95f050a1c5cb62cc332",
+          "sha1": "a4f7381b15085e96c91a95add43f7971ace8ab7a",
+          "md5": "1362052881727d2d46bca4a906f5528a"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "com.github.engage-media",
+          "module": "engage-ads-core-legacy",
+          "version": {
+            "requires": "2.0.0-alpha.5"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.0.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "engage-ads-tv-legacy-2.0.0-alpha.5.aar",
+          "url": "engage-ads-tv-legacy-2.0.0-alpha.5.aar",
+          "size": 2240,
+          "sha512": "4c4e94acebba3b11d9aaf7623310b631807e26b46e8cc508cbc1f917c5cff4b176746c8cc94a9757b49e459427378112c2b31c70cd3bf734f32e4f909fe78839",
+          "sha256": "58ce961ef9abc2f103203de6cce8fb3cdd9a3d385505f95f050a1c5cb62cc332",
+          "sha1": "a4f7381b15085e96c91a95add43f7971ace8ab7a",
+          "md5": "1362052881727d2d46bca4a906f5528a"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "engage-ads-tv-legacy-2.0.0-alpha.5-sources.jar",
+          "url": "engage-ads-tv-legacy-2.0.0-alpha.5-sources.jar",
+          "size": 1096,
+          "sha512": "34145ddb81080372e0945765889baf016e92c4d1e0af67662e1cdd4c5bbf8b391a99bc4944a31237908c5807708db990a778cab16a458333d92a3e108c73ee80",
+          "sha256": "46593b644d4467d1c577d389cc63a5644104aba1fd31e8640c9a9afb7b8d81c2",
+          "sha1": "143edb002bc3119d13647cffebe84979d7b5fe8b",
+          "md5": "4e74a87833dfea0b2247026bad633d1f"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseJavaDocPublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "engage-ads-tv-legacy-2.0.0-alpha.5-javadoc.jar",
+          "url": "engage-ads-tv-legacy-2.0.0-alpha.5-javadoc.jar",
+          "size": 260109,
+          "sha512": "2dc8ac69b55627d4f50df6ec93937b590f87f52b15453798483b859052ea12a6427c14473f6f78d183c5ad47febc93fbe1648bdf175727ca0f5cf71632db29ef",
+          "sha256": "7b5c18030bdeb063b4a39abe4dd3f9ce8005d7393a575f5c456d9d1da5d7c19b",
+          "sha1": "30c387bedffe1f100ae6297fa91d448e9752f7a3",
+          "md5": "003d6398fe3760b6eba6722a99c0e0b6"
+        }
+      ]
+    }
+  ]
+}
