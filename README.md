@@ -2,7 +2,7 @@
 
 Native Android and Apple SDKs with Vega WebView and Roku BrightScript previews for server-mediated advertising. Your application supplies an OpenRTB 2.6 endpoint or a VAST ad-tag URL. The ad server runs bidding; the SDK requests, renders, and tracks the selected ad.
 
-The current SDK preview is **2.0.0-alpha.4**. See the [release procedure](docs/RELEASE.md) and [validation status](docs/VALIDATION.md).
+The current Android, Vega and Roku SDK preview is **2.0.0-alpha.5**. See the [release procedure](docs/RELEASE.md) and [validation status](docs/VALIDATION.md).
 
 See [performance and reliability](docs/PERFORMANCE_AND_RELIABILITY.md) for the Android size budget, measurement commands, input limits, fault containment, and remaining device-validation gates.
 
@@ -17,6 +17,7 @@ See [using other mediation SDKs](docs/OTHER_MEDIATION_SDKS.md) for host coordina
 | Platform | Formats | Minimum OS |
 | --- | --- | --- |
 | Android mobile | Banner, interstitial, rewarded, native image/video, in-stream video | Android 7 / API 24 |
+| [Android legacy build](docs/ANDROID_LEGACY.md) | Mobile rewarded and in-stream video, Android TV and Fire OS 5 video | API 22–23, separate preview |
 | iOS / iPadOS | Banner, interstitial, rewarded, native image/video, in-stream video | 15 |
 | Android TV | In-stream video and ad pods | API 24 |
 | [Fire TV on Fire OS](docs/AMAZON_TV.md) | Android in-stream video and ad pods, physical validation pending | Fire OS 6 / API 25 |
@@ -32,6 +33,8 @@ Use the [Fire TV guide](docs/CLAUDE_FIRE_TV.md) or the [Roku guide](roku/README.
 
 ### Android mobile, Android TV and Fire OS
 
+For Android API 22–23 and Fire OS 5 use the [legacy Maven dependencies and separate build instructions](docs/ANDROID_LEGACY.md).
+
 Follow the [Gradle setup](android/README.md#install-with-gradle) to enable desugaring and add this repository inside `dependencyResolutionManagement.repositories` in `settings.gradle.kts`.
 
 ```kotlin
@@ -45,15 +48,15 @@ Choose one dependency for the app module. Gradle fetches the SDK and its depende
 
 | Target | Gradle dependency |
 | --- | --- |
-| Phones and tablets, including rewarded video | `implementation("com.github.engage-media:engage-ads-mobile:2.0.0-alpha.4")` |
-| Android TV and Amazon Fire OS | `implementation("com.github.engage-media:engage-ads-tv:2.0.0-alpha.4")` |
+| Phones and tablets, including rewarded video | `implementation("com.github.engage-media:engage-ads-mobile:2.0.0-alpha.5")` |
+| Android TV (API 24+) and Fire OS 6+ | `implementation("com.github.engage-media:engage-ads-tv:2.0.0-alpha.5")` |
 
 ### Fire TV on Vega OS
 
 Run this in the [WebView project](vega/README.md) and commit your lockfile.
 
 ```sh
-npm install https://raw.githubusercontent.com/engage-media/engage-ads-sdk/sdk-packages/npm/engage-media-ads-vega-2.0.0-alpha.4.tgz
+npm install https://raw.githubusercontent.com/engage-media/engage-ads-sdk/sdk-packages/npm/engage-media-ads-vega-2.0.0-alpha.5.tgz
 ```
 
 ### Apple

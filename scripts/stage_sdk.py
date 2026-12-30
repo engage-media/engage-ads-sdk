@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 GROUP = 'com.github.engage-media'
-FACADES = ('core', 'mobile', 'tv')
+FACADES = ('core', 'mobile', 'tv', 'core-legacy', 'mobile-legacy', 'tv-legacy')
 PACKAGE = '@engage-media/ads-vega'
 ROOT = Path(__file__).resolve().parents[1]
 

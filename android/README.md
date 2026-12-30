@@ -2,7 +2,9 @@
 
 Production is the default. See [built-in test ads](../docs/TEST_MODE.md) to try playback with `testMode` enabled.
 
-The Android SDK requires API 24 or newer, compiles against API 35, and uses JDK 17. The standalone build contains `core`, `mobile`, `tv`, `sample-mobile`, and `sample-tv` modules. Applications normally depend on `engage-ads-mobile` or `engage-ads-tv`; both bring in `engage-ads-core`.
+The standard Android SDK requires API 24 or newer, compiles against API 35, and uses JDK 17. The standalone build contains `core`, `mobile`, `tv`, `sample-mobile`, and `sample-tv` modules. Applications normally depend on `engage-ads-mobile` or `engage-ads-tv`; both bring in `engage-ads-core`.
+
+For Android 5.1, Android 6 and Fire OS 5, see the separate [legacy video build](../docs/ANDROID_LEGACY.md). Keep the standard dependency on newer devices.
 
 For Android-based Amazon Fire TV, use the TV facade and follow the [Fire OS integration and device checks](../docs/AMAZON_TV.md). Vega OS requires the [WebView adapter](../vega/README.md).
 
@@ -33,9 +35,9 @@ android {
     kotlinOptions { jvmTarget = "17" }
 }
 dependencies {
-    implementation("com.github.engage-media:engage-ads-mobile:2.0.0-alpha.4")
+    implementation("com.github.engage-media:engage-ads-mobile:2.0.0-alpha.5")
     // For TV, replace the preceding line with
-    // implementation("com.github.engage-media:engage-ads-tv:2.0.0-alpha.4")
+    // implementation("com.github.engage-media:engage-ads-tv:2.0.0-alpha.5")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }
 ```
@@ -134,7 +136,7 @@ IMA owns video controls and skip UI. Video display requires a visible, focused f
 
 ## Local Maven staging
 
-Create all three release artifacts and metadata in `android/build/staging-repository`:
+Create the three standard release artifacts and metadata in `android/build/staging-repository`:
 
 ```sh
 scripts/android-gradle.sh publishAllPublicationsToStagingRepository

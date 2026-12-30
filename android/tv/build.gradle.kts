@@ -4,10 +4,12 @@ plugins {
     `maven-publish`
     signing
 }
+val legacyAds: Boolean by project
+
 android {
     namespace = "com.engage.ads.tv"
     compileSdk = 35
-    defaultConfig { minSdk = 24 }
+    defaultConfig { minSdk = if (legacyAds) 22 else 24 }
     compileOptions { isCoreLibraryDesugaringEnabled = true; sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     publishing { singleVariant("release") { withSourcesJar(); withJavadocJar() } }
@@ -16,7 +18,7 @@ dependencies { coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 afterEvaluate {
     publishing.publications.create<MavenPublication>("release") {
         from(components["release"])
-        artifactId = "engage-ads-tv"
+        artifactId = if (legacyAds) "engage-ads-tv-legacy" else "engage-ads-tv"
         pom { engagePom("TV facade for Engage Ads SDK") }
     }
     publishing.repositories { maven { name = "Staging"; url = uri(rootProject.layout.buildDirectory.dir("staging-repository")) } }

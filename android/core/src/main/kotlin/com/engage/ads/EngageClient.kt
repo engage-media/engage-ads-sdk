@@ -38,7 +38,7 @@ class EngageClient(
     private val requestBuilder = OpenRtbRequestBuilder(this.configuration, System.getProperty("http.agent").orEmpty(), measurement)
     private val responseParser = OpenRtbResponseParser(this.configuration.diagnostics, measurement = measurement)
     private val vastUrlBuilder = VastUrlBuilder()
-    private val ads = ConcurrentHashMap.newKeySet<EngageAd>()
+    private val ads = java.util.Collections.newSetFromMap(ConcurrentHashMap<EngageAd, Boolean>())
     private val lifecycleLock = Any()
     private val noticeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val destroyed = AtomicBoolean(false)

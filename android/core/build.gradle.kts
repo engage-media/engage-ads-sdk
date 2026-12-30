@@ -5,9 +5,19 @@ plugins {
     signing
 }
 
+val legacyAds: Boolean by project
+
 android {
     namespace = "com.engage.ads"
     compileSdk = 35
+
+    sourceSets["main"].java.srcDir(if (legacyAds) "src/legacy/kotlin" else "src/current/kotlin")
+    if (legacyAds) {
+        sourceSets["main"].assets.srcDir("src/legacy/assets")
+        sourceSets["main"].resources.srcDir("src/legacy/resources")
+        sourceSets["test"].java.srcDir("src/legacyTest/kotlin")
+        sourceSets["test"].resources.srcDir("src/legacyTest/resources")
+    }
 
     buildFeatures { buildConfig = true }
     buildTypes {
@@ -19,7 +29,7 @@ android {
     }
     defaultConfig {
         buildConfigField("boolean", "SIMULATE_FIRE_TV", "false")
-        minSdk = 24
+        minSdk = if (legacyAds) 22 else 24
         consumerProguardFiles("consumer-rules.pro")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -49,7 +59,17 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer:1.5.1")
     implementation("androidx.media3:media3-exoplayer-hls:1.5.1")
     implementation("androidx.media3:media3-ui:1.5.1")
-    implementation("com.google.ads.interactivemedia.v3:interactivemedia:3.40.0")
+    if (legacyAds) {
+        implementation("com.squareup.okhttp3:okhttp-tls:4.12.0")
+        // tv-ads 1.0.0 pulls Glide 4.11 whose NotificationTarget fails target 35 lint.
+        implementation("com.github.bumptech.glide:glide:4.16.0")
+        // Last IMA supporting Android 5.1. Fail resolution if the host tries to upgrade it.
+        implementation("com.google.ads.interactivemedia.v3:interactivemedia:3.37.0") {
+            version { strictly("3.37.0") }
+        }
+    } else {
+        implementation("com.google.ads.interactivemedia.v3:interactivemedia:3.40.0")
+    }
 
     testImplementation(kotlin("test"))
     testImplementation("junit:junit:4.13.2")
@@ -73,7 +93,7 @@ afterEvaluate {
     publishing {
         publications.create<MavenPublication>("release") {
             from(components["release"])
-            artifactId = "engage-ads-core"
+            artifactId = if (legacyAds) "engage-ads-core-legacy" else "engage-ads-core"
             pom { engagePom("Core transport and rendering runtime") }
         }
         repositories { maven { name = "Staging"; url = uri(rootProject.layout.buildDirectory.dir("staging-repository")) } }

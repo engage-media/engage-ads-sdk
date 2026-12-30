@@ -42,7 +42,9 @@ jobs:
         with:
           gradle-version: '8.9'
       - run: gradle -p android testDebugUnitTest assemble lintDebug publishAllPublicationsToStagingRepository
+      - run: gradle -p android -PengageLegacy=true testDebugUnitTest lintDebug assembleRelease publishAllPublicationsToStagingRepository
       - run: python3 scripts/check-android-consumer.py
+      - run: python3 scripts/check-android-consumer.py --legacy
       - name: Measure shrunk release app growth (3 MiB budget per facade)
         run: python3 scripts/measure-android-footprint.py --max-added-mib 3
       - uses: actions/upload-artifact@v4

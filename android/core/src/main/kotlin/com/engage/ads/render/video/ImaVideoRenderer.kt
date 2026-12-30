@@ -3,13 +3,11 @@ package com.engage.ads.render.video
 import android.content.Context
 import android.annotation.SuppressLint
 import android.media.AudioManager
-import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
-import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -159,7 +157,7 @@ internal class ImaVideoRenderer(
                 pausedContent = true; contentController?.pauseContent()
             }
             com.google.ads.interactivemedia.v3.api.AdEvent.AdEventType.CONTENT_RESUME_REQUESTED -> resumeContent()
-            // IMA 3.40 does not expose a separate IMPRESSION enum. STARTED is emitted
+            // IMA does not expose a separate IMPRESSION enum. STARTED is emitted
             // when IMA has started the creative and dispatched its VAST impression.
             com.google.ads.interactivemedia.v3.api.AdEvent.AdEventType.STARTED -> {
                 if (format == AdFormat.REWARDED && !isVisible()) {
@@ -201,9 +199,7 @@ internal class ImaVideoRenderer(
     override fun loadAd(media: AdMediaInfo, podInfo: AdPodInfo) {
         guardLifecycle("video load") {
             currentMedia = media
-            val item = MediaItem.Builder().setUri(Uri.parse(media.url))
-            if (isHlsMime(media.videoMimeType)) item.setMimeType("application/x-mpegURL")
-            player?.apply { setMediaItem(item.build()); prepare() }
+            player?.apply { setMediaItem(media.mediaItem()); prepare() }
         }
     }
 
@@ -373,7 +369,7 @@ private fun com.engage.ads.FriendlyObstructionPurpose.toImaPurpose(): com.google
 
 private val hlsMimes = listOf("application/x-mpegURL", "application/x-mpegurl", "application/vnd.apple.mpegurl")
 
-private fun isHlsMime(value: String?) = hlsMimes.any { it.equals(value, ignoreCase = true) }
+internal fun isHlsMime(value: String?) = hlsMimes.any { it.equals(value, ignoreCase = true) }
 
 internal fun imaMimeTypes(request: AdRequest): List<String> {
     val requested = if (request.format == AdFormat.NATIVE) listOf("video/mp4", "application/x-mpegURL")

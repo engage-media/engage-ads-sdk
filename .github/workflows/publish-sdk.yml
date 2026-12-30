@@ -49,9 +49,11 @@ jobs:
         with:
           gradle-version: '8.9'
       - run: gradle -p android testDebugUnitTest lintDebug assembleRelease publishAllPublicationsToStagingRepository
+      - run: gradle -p android -PengageLegacy=true testDebugUnitTest lintDebug assembleRelease publishAllPublicationsToStagingRepository
       - name: Validate both Android consumers and the Vega tarball
         run: |
           python3 scripts/check-android-consumer.py
+          python3 scripts/check-android-consumer.py --legacy
           package=$(npm pack ./vega --ignore-scripts --silent)
           python3 scripts/stage_sdk.py "$GITHUB_REF_NAME" --source "$(git rev-parse HEAD)" --tarball "$package" --output dist/public
           npm install --prefix "$RUNNER_TEMP/consumer" --ignore-scripts --no-audit --no-fund "$PWD/$package"
@@ -135,6 +137,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/client" --ignore-scripts --no-audit --no-fund "$REPO/npm/engage-media-ads-vega-$VERSION.tgz"
           (cd "$RUNNER_TEMP/client" && node --input-type=module -e "import {createTvBreak} from '@engage-media/ads-vega'; if (typeof createTvBreak !== 'function') process.exit(1)")
           python3 scripts/check-android-consumer.py --repository "$REPO/maven"
+          python3 scripts/check-android-consumer.py --repository "$REPO/maven" --legacy
 
   npm:
     if: vars.PUBLISH_NPM == 'true'

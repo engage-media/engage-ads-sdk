@@ -23,6 +23,7 @@ internal class HttpTransport(
     client: OkHttpClient? = null,
 ) {
     private val client = client ?: OkHttpClient.Builder()
+        .platformTls()
         .connectTimeout(timeoutMillis, TimeUnit.MILLISECONDS)
         .readTimeout(timeoutMillis, TimeUnit.MILLISECONDS)
         .writeTimeout(timeoutMillis, TimeUnit.MILLISECONDS)

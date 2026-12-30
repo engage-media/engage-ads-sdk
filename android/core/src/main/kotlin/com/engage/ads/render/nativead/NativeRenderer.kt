@@ -35,7 +35,7 @@ internal class NativeRenderer(
     private var videoRenderer: ImaVideoRenderer? = null
     private val impressionSent = AtomicBoolean(false)
     private val destroyed = AtomicBoolean(false)
-    private val activeConnections = ConcurrentHashMap.newKeySet<HttpURLConnection>()
+    private val activeConnections = java.util.Collections.newSetFromMap(ConcurrentHashMap<HttpURLConnection, Boolean>())
     private var boundView: NativeAdView? = null
     private var ownsBoundView = false
     private var boundClickTargets: Set<View> = emptySet()
@@ -166,7 +166,8 @@ internal class NativeRenderer(
         try {
             val status = connection.responseCode
             if (status !in 200..299) throw EngageError(EngageError.Code.NETWORK, "native image returned HTTP $status")
-            val declared = connection.contentLengthLong
+            val declared = if (android.os.Build.VERSION.SDK_INT >= 24) connection.contentLengthLong
+                else connection.getHeaderField("Content-Length")?.toLongOrNull() ?: -1L
             if (declared > ResourceLimits.MAX_NATIVE_IMAGE_BYTES) throw EngageError(EngageError.Code.RENDER, "native image exceeds the download limit")
             val bytes = connection.inputStream.use { input ->
                 val output = ByteArrayOutputStream(minOf(declared.coerceAtLeast(0L), ResourceLimits.MAX_NATIVE_IMAGE_BYTES.toLong()).toInt())

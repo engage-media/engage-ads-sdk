@@ -20,6 +20,7 @@ def main():
     measurement_mode.add_argument('--expect-omid-failure', action='store_true',
                                   help='Require the failing verifier download without an OM impression')
     measurement_mode.add_argument('--require-omid', action='store_true', help='Require one complete OM session per creative')
+    parser.add_argument('--legacy', action='store_true', help='Install the separate API 22 APK built with -PengageLegacy=true')
     parser.add_argument('--scenario', choices=['banner', 'mraid', 'video', 'rewarded', 'native', 'native-video', 'pod'], default='banner')
     parser.add_argument('--origin', default='http://127.0.0.1:8787')
     parser.add_argument('--test-mode', action='store_true', help='Play the built-in sample instead of requesting a fixture')
@@ -43,6 +44,9 @@ def main():
     application = 'com.engage.ads.sample.' + facade
 
     def run(*arguments):
+        # Android 5 defaults to the old brief tag(pid) format. Normalize it for event assertions.
+        if arguments[:2] == ('logcat', '-d'):
+            arguments = ('logcat', '-v', 'threadtime', *arguments[1:])
         return subprocess.check_output(adb + list(arguments), text=True, stderr=subprocess.STDOUT)
 
     def inspect():
@@ -51,18 +55,29 @@ def main():
 
     # The fixture server must be started separately; the sample endpoint is a build setting.
     inspect()
-    run('install', '-r', str(root / f'android/sample-{facade}/build/outputs/apk/debug/sample-{facade}-debug.apk'))
+    build = root / f'android/sample-{facade}/build'
+    if args.legacy:
+        build /= 'legacy'
+    run('install', '-r', str(build / f'outputs/apk/debug/sample-{facade}-debug.apk'))
     run('shell', 'am', 'force-stop', 'com.engage.ads.sample.mobile')
     run('shell', 'am', 'force-stop', 'com.engage.ads.sample.tv')
     with urllib.request.urlopen(urllib.request.Request(args.origin + '/_reset', data=b'', method='POST'), timeout=3):
         pass
     run('logcat', '-c')
     run('shell', 'am', 'start', '-n', application + '/.MainActivity', '--ez', 'engageTestMode', str(args.test_mode).lower())
+    # Older images can boot without an emulated SD card.
+    ui_path = ('/data/local/tmp/' if args.legacy else '/sdcard/') + 'engage-sdk-smoke.xml'
+
     def tap(label, attribute='text'):
         deadline = time.monotonic() + 15
         while time.monotonic() < deadline:
-            run('shell', 'uiautomator', 'dump', '/sdcard/engage-sdk-smoke.xml')
-            document = ET.fromstring(run('shell', 'cat', '/sdcard/engage-sdk-smoke.xml'))
+            try:
+                run('shell', 'rm', '-f', ui_path)
+                run('shell', 'uiautomator', 'dump', ui_path)
+                document = ET.fromstring(run('shell', 'cat', ui_path))
+            except (subprocess.CalledProcessError, ET.ParseError):
+                time.sleep(0.25)
+                continue
             button = next((node for node in document.iter('node') if node.get(attribute, '').lower() == label.lower()), None)
             if button is not None:
                 coordinates = list(map(int, re.findall(r'\d+', button.get('bounds', ''))))
@@ -200,8 +215,8 @@ def main():
                 if not any(n['kind'] == 'complete' and n['id'] == tracker_id for n in state['notices']):
                     raise RuntimeError('IMA completion tracker missing: ' + tracker_id)
             if args.remote:
-                run('shell', 'uiautomator', 'dump', '/sdcard/engage-sdk-smoke.xml')
-                ui = ET.fromstring(run('shell', 'cat', '/sdcard/engage-sdk-smoke.xml'))
+                run('shell', 'uiautomator', 'dump', ui_path)
+                ui = ET.fromstring(run('shell', 'cat', ui_path))
                 if not any(n.get('text', '').lower() == 'load ad pod' and n.get('focused') == 'true' for n in ui.iter('node')):
                     raise RuntimeError('TV remote focus was not restored to the opportunity control')
             print(f'PASS: Android emulator {args.serial}, {args.scenario}, {expected_billing} display-time billing notices')
