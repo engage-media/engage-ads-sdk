@@ -14,7 +14,7 @@ internal fun Context.detectDeviceCategory(fireTv: Boolean): DeviceCategory {
     val config = resources.configuration
     val television = fireTv ||
         (config.uiMode and Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION ||
-        getSystemService(UiModeManager::class.java)?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
+        (getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager)?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
         packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
         (Build.VERSION.SDK_INT >= 26 && packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK_ONLY)) ||
         packageManager.hasSystemFeature(PackageManager.FEATURE_TELEVISION)

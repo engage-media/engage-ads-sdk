@@ -46,8 +46,11 @@ jobs:
           ORG_GRADLE_PROJECT_signingPassword: ${{ secrets.MAVEN_SIGNING_PASSWORD }}
           ORG_GRADLE_PROJECT_licenseName: ${{ vars.MAVEN_LICENSE_NAME }}
           ORG_GRADLE_PROJECT_licenseUrl: ${{ vars.MAVEN_LICENSE_URL }}
-        run: gradle -p android testDebugUnitTest assembleRelease publishAllPublicationsToStagingRepository
+        run: |
+          gradle -p android testDebugUnitTest assembleRelease publishAllPublicationsToStagingRepository
+          gradle -p android -PengageLegacy=true testDebugUnitTest assembleRelease publishAllPublicationsToStagingRepository
       - run: python3 scripts/check-android-consumer.py
+      - run: python3 scripts/check-android-consumer.py --legacy
       - run: python3 scripts/bundle-central.py android/build/staging-repository dist/engage-android-central.zip
       - uses: actions/upload-artifact@v4
         with:

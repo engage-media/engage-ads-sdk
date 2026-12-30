@@ -63,7 +63,9 @@ npm --prefix shared test
 node scripts/sync-mraid.mjs --check
 python3 -m unittest discover -s scripts/tests -v
 scripts/android-gradle.sh testDebugUnitTest assemble lintDebug publishAllPublicationsToStagingRepository
+scripts/android-gradle.sh -PengageLegacy=true testDebugUnitTest assemble lintDebug publishAllPublicationsToStagingRepository
 python3 scripts/check-android-consumer.py
+python3 scripts/check-android-consumer.py --legacy
 swift test --package-path apple/Core
 node scripts/check-apple-consumer.mjs
 swift package resolve
@@ -73,7 +75,8 @@ bash apple/Examples/generate.sh
 The Android consumer check generates two temporary, standalone applications that resolve the Maven artifacts and initialize a client using `BuildConfig.ADS_ENDPOINT`. Each APK is checked for IMA Open Measurement session classes. The default checks local staging. To test a release from the public repository, run the following.
 
 ```sh
-python3 scripts/check-android-consumer.py --repository https://raw.githubusercontent.com/engage-media/engage-ads-sdk/sdk-packages/maven --version 2.0.0-alpha.4
+python3 scripts/check-android-consumer.py --repository https://raw.githubusercontent.com/engage-media/engage-ads-sdk/sdk-packages/maven --version 2.0.0-alpha.5
+python3 scripts/check-android-consumer.py --repository https://raw.githubusercontent.com/engage-media/engage-ads-sdk/sdk-packages/maven --version 2.0.0-alpha.5 --legacy
 ```
 
 The Swift consumer is a separate Foundation executable that uses a live local HTTP fixture server. It checks protocol headers, privacy fields, no-fill and malformed responses, native video assets, `nurl` markup, and display-time billing. It does not exercise UIKit or IMA.

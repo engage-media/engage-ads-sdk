@@ -6,11 +6,11 @@ Choose the integration by [device operating system](https://developer.amazon.com
 | --- | --- | --- |
 | Fire OS 6 and later Android-based releases | `engage-ads-tv` and `engage-ads-core` | Android TV emulator playback, Fire TV feature and privacy simulations. Physical Fire OS validation pending |
 | Vega OS 2.0 | [Vega WebView preview](../vega/README.md) | Amazon Vega Virtual Device, non-skippable MP4, OpenRTB pods and direct VAST |
-| Fire OS 5 | Unsupported | API 22 is below the library's API 24 minimum |
+| Fire OS 5 | [Separate API 22 TV build](ANDROID_LEGACY.md) | Simulated Fire TV on Android 5.1.1, H.264 Baseline with MP3 audio. Physical validation pending |
 
 ## Android-based Fire TV
 
-Use the [Android installation instructions](../android/README.md). Add the public Engage Maven repository alongside `google()` and `mavenCentral()`. Install `com.github.engage-media:engage-ads-tv:2.0.0-alpha.4` and enable core library desugaring. Supply the correct Amazon store identifier and listing URL agreed with your ad server. The SDK does not infer the store identifier from the Android package name.
+Use the [Android installation instructions](../android/README.md). Add the public Engage Maven repository alongside `google()` and `mavenCentral()`. Install `com.github.engage-media:engage-ads-tv:2.0.0-alpha.5` and enable core library desugaring. Supply the correct Amazon store identifier and listing URL agreed with your ad server. The SDK does not infer the store identifier from the Android package name.
 
 ```kotlin
 val client = EngageTv.create(context, EngageConfiguration(

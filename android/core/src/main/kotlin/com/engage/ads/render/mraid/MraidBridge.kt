@@ -298,6 +298,9 @@ internal class MraidBridge(
                     if (script == null) { sendError("canonical mraid.js resource is missing", "expand"); close(); return }
                     view.evaluateJavascript(script) { if (expandedWebView === view) childBridge.sendExpandedReady() }
                 }
+                // Before API 24 WebView supplies no gesture proof. Block unverified navigation.
+                @Deprecated("Legacy WebView callback")
+                override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean = true
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                     if (request.isForMainFrame && request.hasGesture()) open(request.url.toString())
                     return true

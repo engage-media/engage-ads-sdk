@@ -15,7 +15,7 @@ v2 is a breaking API release. Keep the existing published v1 dependency until th
 
 ## Host application changes
 
-1. Select the mobile or TV facade dependency. v2 Android requires API 24+, JDK 17 for builds, and Java API desugaring as required by IMA. Follow the sample app's Gradle configuration.
+1. Select the mobile or TV facade dependency. The [legacy video packages](ANDROID_LEGACY.md) target API 22–23. The standard Android build requires API 24+, JDK 17 for builds, and Java API desugaring as required by IMA. Follow the sample app's Gradle configuration.
 2. Store the endpoint in the host application's build/environment configuration and pass it into the SDK. Do not embed server-side bidder secrets in the application.
 3. Supply app metadata and an explicit privacy snapshot. Update privacy before subsequent loads when consent changes. The SDK does not display a consent dialog or request tracking permission for the host.
 4. Create a single-use ad object for each opportunity. Attach listeners before loading, present only after readiness, and destroy it when its host screen is disposed.

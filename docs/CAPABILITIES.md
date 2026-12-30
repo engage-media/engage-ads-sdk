@@ -1,5 +1,7 @@
 # v2 capability boundaries
 
+See [Android legacy video](ANDROID_LEGACY.md) for the API 22–23 player and codec limits.
+
 The request builder advertises capabilities implemented by its renderer. The matrix describes the implemented v2 integration profile, not a completed release qualification. See [Amazon TV](AMAZON_TV.md) for Fire OS and the separate Vega WebView preview. Automated and physical-device evidence is tracked in [VALIDATION.md](VALIDATION.md).
 
 | Capability | Android mobile / iOS | Android TV / tvOS |

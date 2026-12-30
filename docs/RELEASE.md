@@ -4,17 +4,17 @@ Android, Vega and the Roku BrightScript preview ship together under `sdk-v<versi
 
 ## Release Android, Vega and Roku
 
-1. Update `android/build.gradle.kts` and `vega/package.json` to the same version. Update the public install examples, including the fixture tag in the Fire TV guide. Use a stable version or a numbered preview such as `2.0.0-alpha.4`.
+1. Update `android/build.gradle.kts` and `vega/package.json` to the same version. Update the public install examples, including the fixture tag in the Fire TV guide. Use a stable version or a numbered preview such as `2.0.0-alpha.5`.
 2. Complete verification below and merge the reviewed change into `main`. A merge alone leaves published packages unchanged.
 3. Tag the reviewed commit on `main` and push the tag. For example, for an alpha, run the following from the reviewed commit.
 
 ```sh
-version=2.0.0-alpha.4
+version=2.0.0-alpha.5
 git tag -a "sdk-v$version" -m "Engage Android, Vega and Roku $version"
 git push origin "sdk-v$version"
 ```
 
-4. Check [Publish SDK packages](https://github.com/engage-media/engage-ads-sdk/actions/workflows/publish-sdk.yml). It tests all three platforms, builds clean consumers, then adds the Maven artifacts, npm package, Roku source file and SHA-256 manifest to the public [sdk-packages branch](https://github.com/engage-media/engage-ads-sdk/tree/sdk-packages). The final verification builds fresh Android apps against the public Maven URL, checks that both APKs contain IMA's OM classes, compares the downloaded Roku adapter with the tagged file and imports the public Vega package. Wait for this check before sharing a version.
+4. Check [Publish SDK packages](https://github.com/engage-media/engage-ads-sdk/actions/workflows/publish-sdk.yml). It tests all three platforms, builds clean consumers, then adds the Maven artifacts, npm package, Roku source file and SHA-256 manifest to the public [sdk-packages branch](https://github.com/engage-media/engage-ads-sdk/tree/sdk-packages). The final verification builds fresh Android apps against the public Maven URL, checks the selected IMA version, OM classes and legacy resources in all four APKs, compares the downloaded Roku adapter with the tagged file and imports the public Vega package. Wait for this check before sharing a version.
 5. Link publishers to the [Android instructions](../android/README.md#install-with-gradle), [Vega instructions](../vega/README.md#integration) or [Roku instructions](../roku/README.md#install). Keep placement settings separate and private.
 
 The package branch uses the workflow's built-in GitHub token. A retry for the same tag and commit preserves existing binaries. To retry a transient verification failure, rerun the failed job. If code or artifacts need to change, publish a new version. Check the registry before retrying any external upload.
@@ -22,7 +22,7 @@ The package branch uses the workflow's built-in GitHub token. A retry for the sa
 ## Verification
 
 1. Run `npm --prefix shared ci --ignore-scripts`, shared Node tests, `npm --prefix vega test`, `bash scripts/check-roku.sh` and `node scripts/sync-mraid.mjs --check`.
-2. Run `scripts/android-gradle.sh testDebugUnitTest assemble` with JDK 17 and Android SDK 35.
+2. Run `scripts/android-gradle.sh testDebugUnitTest assemble` with JDK 17 and Android SDK 35. Repeat with `-PengageLegacy=true`. Stage both builds and run `scripts/check-android-consumer.py` both with and without `--legacy`.
 3. Run `swift test --package-path apple/Core`.
 4. On a full-Xcode host, build both package products and all sample apps for iOS/tvOS simulators.
 5. Run the device matrix and real-server interoperability cases in `docs/VALIDATION.md`. Do not equate fixture tests with a production server integration or MRAID certification.

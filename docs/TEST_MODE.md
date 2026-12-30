@@ -1,6 +1,6 @@
 # Built-in test ads
 
-Available in `2.0.0-alpha.4`. **Production is the default.** Set the boolean `testMode` to `true` to try playback without a test server or live demand. Omit it or set it to `false` to use your configured production endpoint. Recreate the client or break when switching modes. Dispose of any preloaded ads from the previous mode.
+Available since `2.0.0-alpha.4`. **Production is the default.** Set the boolean `testMode` to `true` to try playback without a test server or live demand. Omit it or set it to `false` to use your configured production endpoint. Recreate the client or break when switching modes. Dispose of any preloaded ads from the previous mode.
 
 Use your usual placement, app metadata, endpoint and consent settings. The flag bypasses both OpenRTB and direct VAST requests before they leave the SDK. It never falls back to a live auction. A failed sample should leave the user able to continue playing content. Ensure any separate mediation or fallback code in your app also stays out of production during testing.
 
@@ -15,6 +15,8 @@ val config = EngageConfiguration(
     testMode = true
 )
 ```
+
+The separate [API 22 build](ANDROID_LEGACY.md) bundles a 480×270 H.264 Baseline version of the same silent test video. IMA and verification resources still need connectivity.
 
 ## iOS, iPadOS and tvOS
 

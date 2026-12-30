@@ -6,6 +6,7 @@ import java.util.UUID
 /** Only static test-media-v1 resources. No publisher, device or opportunity values enter the markup. */
 internal object TestAds {
     private const val base = "https://cdn.jsdelivr.net/gh/engage-media/engage-ads-sdk@c715e557f4aa78691143cf482793c2c516aa8cba/contracts/fixtures"
+    const val videoUrl = "$base/media/engage-test.mp4"
     private const val html = """<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 body{margin:0;display:grid;place-items:center;height:100vh;background:#0c1931;color:#61ebcd;font:bold 18px sans-serif}
 </style>Engage · Test ad"""
@@ -22,7 +23,7 @@ body{margin:0;display:grid;place-items:center;height:100vh;background:#0c1931;co
 <Tracking event="start">$base/media/event.png?start</Tracking>
 <Tracking event="complete">$base/media/event.png?complete</Tracking>
 </TrackingEvents><MediaFiles>
-<MediaFile delivery="progressive" type="video/mp4" width="1280" height="720">$base/media/engage-test.mp4</MediaFile>
+<MediaFile delivery="progressive" type="video/mp4" width="1280" height="720">$videoUrl</MediaFile>
 </MediaFiles></Linear></Creative></Creatives></InLine></Ad></VAST>"""
 
     fun create(request: AdRequest): LoadedCreative {

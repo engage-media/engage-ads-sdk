@@ -28,7 +28,7 @@ results, any unverified behavior and how to disable the integration. Do not publ
 
 ## Fire OS on Android
 
-Use the public Engage Maven repository. No SDK checkout, local files or login are required. Merge these entries into the existing Gradle configuration. The example uses Kotlin DSL, JDK 17, compile SDK 35 and a minimum of API 24. Keep higher app requirements. Fire OS 5 is unsupported.
+Use the public Engage Maven repository. No SDK checkout, local files or login are required. Merge these entries into the existing Gradle configuration. The example uses Kotlin DSL, JDK 17, compile SDK 35 and a minimum of API 24. Keep higher app requirements. For Fire OS 5, follow the [legacy build guide](ANDROID_LEGACY.md) and keep the standard dependency in the Fire OS 6+ build.
 
 ```kotlin
 // settings.gradle.kts, inside dependencyResolutionManagement.repositories
@@ -51,7 +51,7 @@ android {
     kotlinOptions { jvmTarget = "17" }
 }
 dependencies {
-    implementation("com.github.engage-media:engage-ads-tv:2.0.0-alpha.4")
+    implementation("com.github.engage-media:engage-ads-tv:2.0.0-alpha.5")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }
 ```
@@ -102,7 +102,7 @@ Implement `ContentController.pauseContent()` and `resumeContent()` against the e
 Use the [Vega guide](../vega/README.md). Run this in the WebView project and commit the updated dependency and lock files.
 
 ```sh
-npm install https://raw.githubusercontent.com/engage-media/engage-ads-sdk/sdk-packages/npm/engage-media-ads-vega-2.0.0-alpha.4.tgz
+npm install https://raw.githubusercontent.com/engage-media/engage-ads-sdk/sdk-packages/npm/engage-media-ads-vega-2.0.0-alpha.5.tgz
 ```
 
 Import `createTvBreak` from `@engage-media/ads-vega`. Both the content video and overlay must be in this WebView. A separate native surface requires player coordination.
@@ -128,8 +128,8 @@ For local playback tests, use Node 22 and a simulator or dedicated test device. 
 
 ```sh
 cd "$(mktemp -d)" || exit 1
-curl -fsSL https://codeload.github.com/engage-media/engage-ads-sdk/tar.gz/refs/tags/sdk-v2.0.0-alpha.4 |
-  tar -xz --strip-components=1 engage-ads-sdk-sdk-v2.0.0-alpha.4/contracts engage-ads-sdk-sdk-v2.0.0-alpha.4/vega
+curl -fsSL https://codeload.github.com/engage-media/engage-ads-sdk/tar.gz/refs/tags/sdk-v2.0.0-alpha.5 |
+  tar -xz --strip-components=1 engage-ads-sdk-sdk-v2.0.0-alpha.5/contracts engage-ads-sdk-sdk-v2.0.0-alpha.5/vega
 ```
 
 Run the server from this directory.

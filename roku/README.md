@@ -10,7 +10,7 @@ Run this command from the Roku app directory to download the [single BrightScrip
 
 ```sh
 mkdir -p source
-curl -fsSL "https://raw.githubusercontent.com/engage-media/engage-ads-sdk/sdk-packages/roku/engage-ads-roku-2.0.0-alpha.4.brs" -o source/EngageAds.brs
+curl -fsSL "https://raw.githubusercontent.com/engage-media/engage-ads-sdk/sdk-packages/roku/engage-ads-roku-2.0.0-alpha.5.brs" -o source/EngageAds.brs
 ```
 
 Add `roku_ads_lib` to the existing manifest entry, preserving other libraries.

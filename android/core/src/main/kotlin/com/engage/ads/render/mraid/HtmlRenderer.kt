@@ -87,6 +87,9 @@ internal class HtmlRenderer(
                     waitUntilVisible(web, mraid, callback)
                 }
             }
+            // Before API 24 WebView supplies no gesture proof. Block unverified navigation.
+            @Deprecated("Legacy WebView callback")
+            override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean = true
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val scheme = request.url.scheme
                 if (!destroyed && request.isForMainFrame && request.hasGesture() && (scheme == "http" || scheme == "https")) {

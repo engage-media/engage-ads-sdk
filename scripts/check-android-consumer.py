@@ -12,8 +12,12 @@ import zipfile
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--version', default=json.loads((Path(__file__).resolve().parents[1] / 'vega/package.json').read_text())['version'])
+    parser.add_argument('--legacy', action='store_true', help='Verify the isolated API 22 artifacts and IMA version')
     parser.add_argument('--repository', help='Use a published HTTPS Maven repository instead of local staging')
     args = parser.parse_args()
+    sdk = 22 if args.legacy else 24
+    suffix = '-legacy' if args.legacy else ''
+    ima = '3.37.0' if args.legacy else '3.40.0'
     root = Path(__file__).resolve().parents[1]
     staging = root / 'android/build/staging-repository'
     if args.repository and not args.repository.startswith('https://'):
@@ -39,7 +43,7 @@ rootProject.name = "EngageConsumer"
 android {
     namespace = "example.consumer"
     compileSdk = 35
-    defaultConfig { applicationId = "example.consumer"; minSdk = 24; targetSdk = 35 }
+    defaultConfig { applicationId = "example.consumer"; minSdk = MINIMUM; targetSdk = 35 }
     buildFeatures { buildConfig = true }
     defaultConfig { buildConfigField("String", "ADS_ENDPOINT", "\\\"https://example.invalid/openrtb\\\"") }
     compileOptions {
@@ -53,7 +57,18 @@ dependencies {
     implementation("com.github.engage-media:engage-ads-FACADE:VERSION")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }
-'''.replace('FACADE', facade).replace('VERSION")', args.version + '")'))
+tasks.register("checkPlayer") {
+    doLast {
+        val modules = configurations.getByName("debugRuntimeClasspath").resolvedConfiguration.resolvedArtifacts
+            .map { it.moduleVersion.id.toString() }.toSet()
+        check(modules.filter { it.startsWith("com.google.ads.interactivemedia.v3:interactivemedia:") }
+            == listOf("com.google.ads.interactivemedia.v3:interactivemedia:PLAYER"))
+        check(modules.filter { it.startsWith("com.github.engage-media:engage-ads-core") }
+            == listOf("com.github.engage-media:engage-ads-coreSUFFIX:VERSION"))
+    }
+}
+'''.replace('FACADE', facade + suffix).replace('MINIMUM', str(sdk)).replace('PLAYER', ima)
+    .replace('SUFFIX', suffix).replace('VERSION")', args.version + '")'))
             (project / 'gradle.properties').write_text('android.useAndroidX=true\norg.gradle.jvmargs=-Xmx2g\n')
             (project / 'src/main/AndroidManifest.xml').write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application /></manifest>')
             factory = 'EngageMobile' if facade == 'mobile' else 'EngageTv'
@@ -70,16 +85,19 @@ class Integration(context: Context, measurementBackend: OpenMeasurementBackend? 
     fun close() = client.destroy()
 }
 '''.replace('FACADE', facade).replace('FACTORY', factory))
-            subprocess.run([str(root / 'scripts/android-gradle.sh'), '-p', str(project), 'assembleDebug', '--refresh-dependencies', '--console=plain'],
+            subprocess.run([str(root / 'scripts/android-gradle.sh'), '-p', str(project), 'checkPlayer', 'assembleDebug', '--refresh-dependencies', '--console=plain'],
                            check=True, env=os.environ.copy())
             # Check the app installed by a publisher with only the facade dependency.
             # This namespace belongs to the pinned IMA build, not a standalone Engage SDK.
             [apk] = (project / 'build/outputs/apk/debug').glob('*.apk')
             with zipfile.ZipFile(apk) as archive:
+                for entry in ("assets/engage/engage-test.mp4", "com/engage/ads/isrgrootx1.pem"):
+                    if (entry in archive.namelist()) != args.legacy:
+                        raise RuntimeError(f'Unexpected legacy resource selection for {entry} in {facade}{suffix}')
                 if not any(b'Lcom/google/ads/interactivemedia/omid/library/adsession/' in archive.read(name)
                            for name in archive.namelist() if name.startswith('classes') and name.endswith('.dex')):
                     raise RuntimeError(f'IMA OM session classes missing from the {facade} APK')
-            print(f'PASS: fresh {facade} consumer resolved Maven artifacts and packaged IMA OM classes')
+            print(f'PASS: fresh {facade}{suffix} API {sdk} consumer resolved Maven artifacts and packaged IMA OM classes')
 
 
 if __name__ == '__main__':
